@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#07111f" />
+  <meta name="description" content="Интерактивная виртуальная химическая лаборатория для школьников." />
+  <title>Виртуальная химическая лаборатория</title>
+    <link rel="stylesheet" href="styles.css" />
+
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">⚗</div>
+        <div>
+          <p class="eyebrow">Lab / 01 — интерактивный опыт</p>
+          <h1>Виртуальная химическая лаборатория</h1>
+        </div>
+      </div>
+      <p class="topbar-note">Смешивай вещества, наблюдай за частицами и открывай закономерности химии.</p>
+    </header>
+
+    <div class="workspace">
+      <section class="lab-panel" aria-label="Лабораторная сцена">
+        <div class="lab-panel-header">
+          <div>
+            <p class="section-title">Рабочее место</p>
+            <p class="section-subtitle">Перетащи образец в колбу или выбери «В колбу»</p>
+          </div>
+          <div class="status-pill"><span class="status-dot"></span><span id="statusText">Система готова</span></div>
+        </div>
+
+        <div class="shelf-wrap">
+          <div class="shelf-label"><span>Полка с веществами</span><span id="seenLabel">0 / 8 изучено</span></div>
+          <div class="inventory" id="inventory" aria-label="Инвентарь веществ"></div>
+          <div class="shelf-edge" aria-hidden="true"></div>
+        </div>
+
+        <div class="lab-stage" id="labStage">
+          <div class="stage-caption"><span class="stage-tag">EXPERIMENT</span><span>Камера наблюдения: <strong id="experimentState">ожидание образца</strong></span></div>
+          <canvas id="labCanvas" aria-hidden="true"></canvas>
+          <div class="flask-zone" id="flaskZone" aria-label="Колба — зона для добавления веществ">
+            <div class="drop-zone" aria-hidden="true"></div>
+            <div class="flask-neck"></div>
+            <div class="flask-body" id="flaskBody">
+              <div class="liquid" id="liquid" style="--liquid-color: #4ea6c9"></div>
+              <div class="flask-volume" id="flaskVolume">0 мл · пусто</div>
+              <div class="flask-label">смесительная колба</div>
+            </div>
+            <div class="flask-ring" aria-hidden="true"></div>
+          </div>
+          <div class="burner" id="burner">
+            <div class="flame" aria-hidden="true"></div>
+            <div class="burner-cap"></div>
+            <div class="burner-base"></div>
+            <span class="burner-label">спиртовка</span>
+          </div>
+          <div class="bench-line" aria-hidden="true"></div>
+        </div>
+
+        <div class="control-strip">
+          <div class="control-hint"><kbd>DROP</kbd><span>Добавь образец в колбу</span></div>
+          <div class="control-actions">
+            <button class="btn btn-heat" id="heatButton" type="button" aria-pressed="false">🔥 Включить нагрев</button>
+            <button class="btn btn-danger" id="clearButton" type="button">↺ Очистить колбу</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="sidebar" aria-label="Прогресс эксперимента">
+        <section class="sidebar-card">
+          <div class="sidebar-heading"><h2>Журнал эксперимента</h2><span class="counter" id="journalCount">0</span></div>
+          <div class="journal" id="journal"><div class="journal-empty">Пока здесь тихо.<br />Добавь первое вещество — и наблюдение появится в журнале.</div></div>
+        </section>
+        <section class="sidebar-card">
+          <div class="sidebar-heading"><h2>Открытые реакции</h2><span class="counter" id="reactionCount">0 / 6</span></div>
+          <div class="progress-list">
+            <div class="achievement" id="achievementFirst"><div class="achievement-icon">⚡</div><div><strong>Первая реакция</strong><small>Найди свой первый эффект</small></div></div>
+            <div class="achievement" id="achievementFive"><div class="achievement-icon">🧪</div><div><strong>5 реакций</strong><small>Стань внимательным химиком</small></div></div>
+            <div class="achievement" id="achievementAll"><div class="achievement-icon">🔬</div><div><strong>Открыл все вещества</strong><small>Изучи всю полку</small></div></div>
+          </div>
+        </section>
+        <section class="sidebar-card tip-card"><p><strong>Подсказка:</strong> некоторые эффекты проявляются только при нагреве. Попробуй добавить спирт, включить спиртовку и понаблюдать за пламенем.</p></section>
+      </aside>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="factModal" role="dialog" aria-modal="true" aria-labelledby="factTitle">
+    <article class="fact-modal" id="factModalCard">
+      <button class="close-modal" id="closeModal" type="button" aria-label="Закрыть карточку">×</button>
+      <div class="fact-hero" id="factHero">
+        <div class="fact-icon" id="factIcon">💧</div>
+        <div><h2 id="factTitle">Вода</h2><p class="fact-formula" id="factFormula">H₂O · растворитель</p></div>
+      </div>
+      <div class="fact-body">
+        <p class="fact-intro" id="factIntro"></p>
+        <div class="fact-grid">
+          <div class="fact-row"><strong>Где встречается</strong><span id="factWhere"></span></div>
+          <div class="fact-row"><strong>Чем интересна</strong><span id="factInteresting"></span></div>
+          <div class="fact-row"><strong>Для чего нужна</strong><span id="factUses"></span></div>
+        </div>
+        <div class="fact-footer"><button class="btn btn-primary" id="modalAddButton" type="button">＋ Добавить в колбу</button></div>
+      </div>
+    </article>
+  </div>
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+
+</body>
+</html>

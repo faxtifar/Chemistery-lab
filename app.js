@@ -1,0 +1,480 @@
+    /*
+      Виртуальная химическая лаборатория
+      ----------------------------------
+      Всё приложение находится в одном файле. Чтобы добавить вещество,
+      достаточно дописать новую запись в объект inventory. Реакции также
+      описываются отдельными строками в reactionTable — без сложных классов.
+    */
+
+    // ---------- Данные инвентаря: цвета, факты и короткие подсказки ----------
+    const inventory = {
+      water: {
+        name: 'Вода', icon: '💧', formula: 'H₂O · растворитель', color: '#58c8f2', accent: '#8de5ff', amount: 24,
+        intro: 'Главный «универсальный помощник» лаборатории: вода умеет растворять множество веществ и переносить тепло.',
+        where: 'В реках, океанах, облаках, льду и в каждой живой клетке.',
+        interesting: 'Молекула воды состоит всего из двух атомов водорода и одного атома кислорода.',
+        uses: 'Для питья, выращивания растений, охлаждения приборов и приготовления растворов.'
+      },
+      salt: {
+        name: 'Соль', icon: '🧂', formula: 'NaCl · кристаллы', color: '#e9f7ff', accent: '#c8eeff', amount: 14,
+        intro: 'Белые кристаллы поваренной соли — знакомый пример вещества, которое легко растворяется в воде.',
+        where: 'В морской воде, соляных озёрах и подземных залежах минерала галита.',
+        interesting: 'Кристаллы соли образуют строгую кубическую решётку из ионов натрия и хлора.',
+        uses: 'В пище, для сохранения продуктов, в химической промышленности и зимой на дорогах.'
+      },
+      sugar: {
+        name: 'Сахар', icon: '🍬', formula: 'C₁₂H₂₂O₁₁ · кристаллы', color: '#f5d7ef', accent: '#ffb8e7', amount: 14,
+        intro: 'Сахар — органическое вещество, которое легко растворяется и придаёт раствору сладкий вкус.',
+        where: 'В сахарной свёкле, сахарном тростнике, фруктах и мёде.',
+        interesting: 'Растения собирают энергию Солнца и запасают её в сахаре, который образуется при фотосинтезе.',
+        uses: 'Как источник энергии для организма, в выпечке, напитках и производстве биотоплива.'
+      },
+      soda: {
+        name: 'Сода', icon: '🫧', formula: 'NaHCO₃ · порошок', color: '#dbe9ef', accent: '#9ed8eb', amount: 12,
+        intro: 'Пищевая сода — мягкое щелочное вещество. Встречаясь с кислотой, она выпускает углекислый газ.',
+        where: 'В минералах природы, а на кухне — в привычной пачке пищевой соды.',
+        interesting: 'Именно пузырьки CO₂ делают тесто пышным и создают нашу эффектную пену с уксусом.',
+        uses: 'В выпечке, уборке, нейтрализации кислот и простых научных опытах.'
+      },
+      vinegar: {
+        name: 'Уксус', icon: '🧴', formula: 'CH₃COOH · кислота', color: '#e8bf72', accent: '#ffd989', amount: 18,
+        intro: 'Уксус — водный раствор уксусной кислоты с характерным запахом и кислым вкусом.',
+        where: 'Получается при брожении фруктовых соков и других продуктов с сахаром.',
+        interesting: 'Кислота уксуса реагирует с содой, мгновенно образуя пену из углекислого газа.',
+        uses: 'В кулинарии, мариновании, уборке и изучении кислотно-щелочных реакций.'
+      },
+      alcohol: {
+        name: 'Спирт', icon: '🧪', formula: 'C₂H₅OH · горючая жидкость', color: '#80c9ef', accent: '#a7e5ff', amount: 16,
+        intro: 'Этиловый спирт — летучая горючая жидкость. В лаборатории он становится топливом для спиртовки.',
+        where: 'В небольших количествах образуется при брожении фруктов и зерна.',
+        interesting: 'Спирт горит почти невидимым синим пламенем, а с оранжевым свечением оно заметнее.',
+        uses: 'Для дезинфекции, экстракции веществ, термометров и безопасного лабораторного нагрева.'
+      },
+      copper: {
+        name: 'Медь', icon: '🟠', formula: 'Cu · металл', color: '#c77d5c', accent: '#f1aa79', amount: 9,
+        intro: 'Медь — тёплый красновато-золотой металл, который хорошо проводит электричество и тепло.',
+        where: 'В медных рудах, а также в старых монетах, проводах и водопроводных трубах.',
+        interesting: 'Соли меди окрашивают пламя в зелёно-бирюзовый цвет — это очень красивый тест.',
+        uses: 'В электрических кабелях, электронике, сплавах, посуде и архитектурных деталях.'
+      },
+      iron: {
+        name: 'Железо', icon: '🔩', formula: 'Fe · металл', color: '#7b8798', accent: '#c1ccd8', amount: 9,
+        intro: 'Железо — прочный металл, который на влажном воздухе постепенно превращается в рыжую ржавчину.',
+        where: 'В железных рудах, метеоритах, инструментах и каркасе зданий.',
+        interesting: 'Ржавчина — это не просто грязь, а новый рыхлый материал, который образуется при реакции с водой и кислородом.',
+        uses: 'В строительстве, машинах, инструментах, магнитах и производстве стали.'
+      }
+    };
+
+    // ---------- Таблица реакций: расширяйте объект новыми ключами ----------
+    const reactionTable = {
+      'сода+уксус': { id: 'soda-vinegar', ingredients: ['soda', 'vinegar'], result: 'Бурная пена! Выделяется CO₂', effect: 'bubbles', color: '#f4f7fb', message: 'Пузырьки углекислого газа быстро подняли белую пену.' },
+      'вода+соль': { id: 'salt-water', ingredients: ['water', 'salt'], result: 'Растворение: соль исчезает в воде', effect: 'dissolve', color: '#92dbef', message: 'Кристаллы соли растворились — получился прозрачный раствор.' },
+      'вода+сахар': { id: 'sugar-water', ingredients: ['water', 'sugar'], result: 'Сироп: раствор стал сладким', effect: 'dissolve', color: '#eebbd8', message: 'Сахарные кристаллы растворились, и жидкость стала гуще.' },
+      'медь+нагрев': { id: 'copper-heat', ingredients: ['copper'], needsHeat: true, result: 'Зелёное пламя! Тест меди пройден', effect: 'green-flame', color: '#55efb5', message: 'При нагреве соединения меди окрасили пламя в зелёный оттенок.' },
+      'железо+вода': { id: 'iron-water', ingredients: ['iron', 'water'], needsTime: true, result: 'Ржавчина: железо окисляется', effect: 'rust', color: '#a65e3b', message: 'Влага запустила медленное окисление железа. Наблюдение продолжается…' },
+      'нагрев+спирт': { id: 'alcohol-heat', ingredients: ['alcohol'], needsHeat: true, result: 'Горение спирта: синее и оранжевое пламя', effect: 'fuel-flame', color: '#ff9c55', message: 'Спирт стал топливом: пламя выросло и засияло двумя цветами.' },
+      'уксус+вода': { id: 'vinegar-water', ingredients: ['water', 'vinegar'], result: 'Разбавление: кислота стала мягче', effect: 'mix', color: '#77cde2', message: 'Уксус смешался с водой — раствор стал более разбавленным.' }
+    };
+
+    // ---------- Состояние эксперимента ----------
+    const state = {
+      contents: [],
+      discovered: new Set(),
+      seenSubstances: new Set(),
+      targetLevel: 8,
+      level: 8,
+      currentColor: '#4ea6c9',
+      targetColor: '#4ea6c9',
+      isHeating: false,
+      isClearing: false,
+      activeReaction: null,
+      reactionTimer: 0,
+      lastReactionSignature: '',
+      pointerDrag: null,
+      modalSubstance: null,
+      lastFrame: 0
+    };
+
+    const $ = (selector) => document.querySelector(selector);
+    const els = {
+      inventory: $('#inventory'), labStage: $('#labStage'), flaskZone: $('#flaskZone'), flaskBody: $('#flaskBody'), liquid: $('#liquid'),
+      canvas: $('#labCanvas'), burner: $('#burner'), heatButton: $('#heatButton'), clearButton: $('#clearButton'), statusText: $('#statusText'),
+      experimentState: $('#experimentState'), flaskVolume: $('#flaskVolume'), journal: $('#journal'), journalCount: $('#journalCount'), reactionCount: $('#reactionCount'),
+      seenLabel: $('#seenLabel'), factModal: $('#factModal'), factModalCard: $('#factModalCard'), factHero: $('#factHero'), factIcon: $('#factIcon'), factTitle: $('#factTitle'), factFormula: $('#factFormula'),
+      factIntro: $('#factIntro'), factWhere: $('#factWhere'), factInteresting: $('#factInteresting'), factUses: $('#factUses'), modalAddButton: $('#modalAddButton'), closeModal: $('#closeModal'), toastStack: $('#toastStack')
+    };
+
+    // ---------- Canvas и частицы ----------
+    const ctx = els.canvas.getContext('2d');
+    let particles = [];
+    let canvasWidth = 0;
+    let canvasHeight = 0;
+
+    function resizeCanvas() {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      canvasWidth = els.labStage.clientWidth;
+      canvasHeight = els.labStage.clientHeight;
+      els.canvas.width = Math.floor(canvasWidth * ratio);
+      els.canvas.height = Math.floor(canvasHeight * ratio);
+      els.canvas.style.width = `${canvasWidth}px`;
+      els.canvas.style.height = `${canvasHeight}px`;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
+
+    function getFlaskMetrics() {
+      const stage = els.labStage.getBoundingClientRect();
+      const flask = els.flaskBody.getBoundingClientRect();
+      return {
+        x: flask.left - stage.left,
+        y: flask.top - stage.top,
+        width: flask.width,
+        height: flask.height,
+        centerX: flask.left - stage.left + flask.width / 2,
+        surfaceY: flask.bottom - stage.top - (flask.height * Math.max(state.level, 5) / 100)
+      };
+    }
+
+    function addParticle(type, options = {}) {
+      const life = options.life || (type === 'flame' ? 450 + Math.random() * 500 : 900 + Math.random() * 1400);
+      particles.push({
+        type, x: options.x ?? canvasWidth / 2, y: options.y ?? canvasHeight / 2,
+        vx: options.vx ?? (Math.random() - .5) * .45, vy: options.vy ?? -(.3 + Math.random() * .8),
+        size: options.size ?? (type === 'bubble' ? 2 + Math.random() * 4 : 3 + Math.random() * 7),
+        alpha: options.alpha ?? 1, life, maxLife: life, color: options.color || '#bcefff', wobble: Math.random() * Math.PI * 2
+      });
+    }
+
+    function spawnBubbles(amount = 12) {
+      const f = getFlaskMetrics();
+      for (let i = 0; i < amount; i++) addParticle('bubble', { x: f.x + 18 + Math.random() * Math.max(25, f.width - 36), y: f.y + f.height - 15 - Math.random() * 22, vy: -.25 - Math.random() * .75, size: 1.7 + Math.random() * 4, color: i % 3 ? '#f6ffff' : '#a9efff', life: 1250 + Math.random() * 1500 });
+    }
+
+    function spawnSteam(amount = 3) {
+      const f = getFlaskMetrics();
+      for (let i = 0; i < amount; i++) addParticle('steam', { x: f.centerX + (Math.random() - .5) * f.width * .44, y: f.y + 8, vx: (Math.random() - .5) * .25, vy: -.28 - Math.random() * .35, size: 8 + Math.random() * 12, color: '#d9f8ff', alpha: .3, life: 1700 + Math.random() * 1300 });
+    }
+
+    function spawnFlame(amount = 4) {
+      const f = getFlaskMetrics();
+      const fuel = state.contents.includes('alcohol');
+      for (let i = 0; i < amount; i++) addParticle('flame', { x: f.centerX + (Math.random() - .5) * (fuel ? 33 : 22), y: f.y + f.height + 52, vx: (Math.random() - .5) * .35, vy: -(1.2 + Math.random() * 1.1), size: fuel ? 3 + Math.random() * 5 : 2 + Math.random() * 3, color: i % 3 === 0 ? '#66dfff' : (i % 2 ? '#ff863d' : '#ffd46a'), life: 400 + Math.random() * 500 });
+    }
+
+    function drawWave(time) {
+      if (state.level < 9) return;
+      const f = getFlaskMetrics();
+      const y = f.surfaceY;
+      const amplitude = 2 + Math.sin(time / 700) * 1.4;
+      ctx.save();
+      ctx.beginPath();
+      for (let x = f.x + 6; x <= f.x + f.width - 6; x += 4) {
+        const offset = Math.sin(x / 25 + time / 580) * amplitude + Math.sin(x / 47 + time / 900) * 1.1;
+        if (x === f.x + 6) ctx.moveTo(x, y + offset); else ctx.lineTo(x, y + offset);
+      }
+      ctx.strokeStyle = `${state.currentColor}b8`;
+      ctx.lineWidth = 1.6;
+      ctx.shadowColor = state.currentColor;
+      ctx.shadowBlur = 10;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function updateAndDrawParticles(delta, time) {
+      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+      drawWave(time);
+      if (state.isHeating) {
+        spawnFlame(state.contents.includes('alcohol') ? 2 : 1);
+        if (Math.random() < .22) spawnSteam(1);
+      }
+      if (state.activeReaction?.effect === 'bubbles' && Math.random() < .45) spawnBubbles(2);
+      particles = particles.filter((p) => {
+        p.life -= delta;
+        if (p.life <= 0) return false;
+        p.x += p.vx * delta * .06;
+        p.y += p.vy * delta * .06;
+        p.vy += p.type === 'bubble' ? -.004 : (p.type === 'flame' ? -.002 : -.0006);
+        p.wobble += delta * .004;
+        const progress = p.life / p.maxLife;
+        p.alpha = p.type === 'bubble' ? Math.min(1, (1 - progress) * 5, progress * 5) : progress;
+        ctx.save();
+        ctx.globalAlpha = p.alpha * (p.type === 'steam' ? .55 : 1);
+        if (p.type === 'bubble') {
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.strokeStyle = p.color; ctx.lineWidth = 1.15; ctx.shadowColor = p.color; ctx.shadowBlur = 8; ctx.stroke();
+          if (progress < .12) { ctx.globalAlpha = p.alpha * 1.5; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 1.8, 0, Math.PI * 2); ctx.strokeStyle = '#ffffff'; ctx.stroke(); }
+        } else {
+          ctx.beginPath(); ctx.arc(p.x + Math.sin(p.wobble) * 2, p.y, p.size * (p.type === 'steam' ? 1.15 : 1), 0, Math.PI * 2); ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = p.type === 'flame' ? 13 : 12; ctx.fill();
+        }
+        ctx.restore();
+        return p.y > -35 && p.y < canvasHeight + 50;
+      });
+    }
+
+    // ---------- Отрисовка полки и состояние интерфейса ----------
+    function renderInventory() {
+      els.inventory.innerHTML = Object.entries(inventory).map(([key, item]) => `
+        <button class="substance-card ${state.seenSubstances.has(key) ? 'is-seen' : ''}" style="--substance-color:${item.color}" data-substance="${key}" draggable="true" type="button" aria-label="Открыть факты: ${item.name}">
+          <span class="substance-icon" aria-hidden="true">${item.icon}</span>
+          <span class="substance-name">${item.name}</span>
+          <span class="substance-meta">${item.formula.split('·')[0].trim()}</span>
+        </button>`).join('');
+
+      els.inventory.querySelectorAll('.substance-card').forEach((card) => {
+        const key = card.dataset.substance;
+        card.addEventListener('click', () => openFacts(key));
+        card.addEventListener('dragstart', (event) => {
+          event.dataTransfer.setData('text/plain', key);
+          event.dataTransfer.effectAllowed = 'copy';
+          card.classList.add('is-dragging');
+        });
+        card.addEventListener('dragend', () => card.classList.remove('is-dragging'));
+        card.addEventListener('pointerdown', startPointerDrag);
+      });
+      els.seenLabel.textContent = `${state.seenSubstances.size} / 8 изучено`;
+    }
+
+    function renderState() {
+      const volume = state.contents.reduce((sum, key) => sum + inventory[key].amount, 0);
+      els.liquid.style.height = `${Math.max(4, Math.min(82, state.level))}%`;
+      els.liquid.style.setProperty('--liquid-color', state.currentColor);
+      els.flaskVolume.textContent = `${volume} мл · ${state.contents.length ? `${state.contents.length} образца` : 'пусто'}`;
+      els.burner.classList.toggle('is-on', state.isHeating);
+      els.burner.classList.toggle('is-fuel', state.isHeating && state.contents.includes('alcohol'));
+      els.heatButton.classList.toggle('is-on', state.isHeating);
+      els.heatButton.setAttribute('aria-pressed', String(state.isHeating));
+      els.heatButton.textContent = state.isHeating ? '⏹ Выключить нагрев' : '🔥 Включить нагрев';
+      els.statusText.textContent = state.isHeating ? 'Нагрев включён' : (state.activeReaction ? 'Реакция наблюдается' : 'Система готова');
+      els.experimentState.textContent = state.isHeating ? 'идёт нагрев' : (state.contents.length ? 'образцы в колбе' : 'ожидание образца');
+      els.reactionCount.textContent = `${state.discovered.size} / 6`;
+      els.journalCount.textContent = els.journal.querySelectorAll('.journal-entry').length;
+      updateAchievements();
+    }
+
+    function updateAchievements() {
+      $('#achievementFirst').classList.toggle('unlocked', state.discovered.size >= 1);
+      $('#achievementFive').classList.toggle('unlocked', state.discovered.size >= 5);
+      $('#achievementAll').classList.toggle('unlocked', state.seenSubstances.size >= 8);
+    }
+
+    // ---------- Журнал и уведомления ----------
+    function addJournal(text, reaction = false) {
+      const empty = els.journal.querySelector('.journal-empty');
+      if (empty) empty.remove();
+      const entry = document.createElement('div');
+      entry.className = `journal-entry ${reaction ? 'reaction' : ''}`;
+      entry.innerHTML = `<div class="journal-time">${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</div><p class="journal-text">${text}</p>`;
+      els.journal.prepend(entry);
+      while (els.journal.children.length > 20) els.journal.lastElementChild.remove();
+      renderState();
+    }
+
+    function showToast(title, message) {
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.innerHTML = `<strong>${title}</strong><br>${message}`;
+      els.toastStack.appendChild(toast);
+      setTimeout(() => toast.remove(), 3600);
+    }
+
+    // ---------- Факты о веществе ----------
+    function openFacts(key) {
+      const item = inventory[key];
+      state.modalSubstance = key;
+      state.seenSubstances.add(key);
+      els.factHero.style.setProperty('--modal-color', item.accent);
+      els.factIcon.textContent = item.icon;
+      els.factTitle.textContent = item.name;
+      els.factFormula.textContent = item.formula;
+      els.factIntro.textContent = item.intro;
+      els.factWhere.textContent = item.where;
+      els.factInteresting.textContent = item.interesting;
+      els.factUses.textContent = item.uses;
+      els.factModal.classList.add('is-open');
+      renderInventory();
+      renderState();
+      setTimeout(() => els.closeModal.focus(), 40);
+    }
+
+    function closeFacts() {
+      els.factModal.classList.remove('is-open');
+      state.modalSubstance = null;
+    }
+
+    // ---------- Реакции ----------
+    function getSignature(keys) { return [...new Set(keys)].sort().join('+'); }
+
+    function findReaction() {
+      for (const reaction of Object.values(reactionTable)) {
+        const hasIngredients = reaction.ingredients.every((key) => state.contents.includes(key));
+        const conditionOk = (!reaction.needsHeat || state.isHeating) && (!reaction.needsTime || state.reactionTimer >= 4500);
+        if (hasIngredients && conditionOk) return reaction;
+      }
+      return null;
+    }
+
+    function blendColors(keys) {
+      const rgb = keys.map((key) => {
+        const hex = inventory[key].color.replace('#', '');
+        return [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
+      });
+      if (!rgb.length) return '#4ea6c9';
+      const average = rgb.reduce((acc, color) => acc.map((value, index) => value + color[index]), [0, 0, 0]).map((value) => Math.round(value / rgb.length));
+      return `#${average.map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+    }
+
+    function applyReaction(reaction) {
+      const signature = reaction.id;
+      state.activeReaction = reaction;
+      state.targetColor = reaction.color;
+      if (state.lastReactionSignature !== signature) {
+        state.lastReactionSignature = signature;
+        state.discovered.add(signature);
+        addJournal(`Реакция: <strong>${reaction.result}</strong>`, true);
+        showToast('Реакция открыта', reaction.message);
+        if (state.discovered.size === 1) showToast('Ачивка получена', 'Первая реакция — отличный старт!');
+        if (state.discovered.size === 5) showToast('Ачивка получена', 'Пять реакций открыто. Лаборатория оживает!');
+      }
+      if (reaction.effect === 'bubbles') spawnBubbles(25);
+      if (reaction.effect === 'dissolve') spawnBubbles(8);
+      if (reaction.effect === 'rust') spawnSteam(6);
+      if (reaction.effect === 'green-flame') spawnFlame(24);
+      if (reaction.effect === 'fuel-flame') spawnFlame(30);
+      renderState();
+    }
+
+    function maybeReact() {
+      const reaction = findReaction();
+      if (reaction) applyReaction(reaction);
+      else {
+        state.activeReaction = null;
+        state.lastReactionSignature = '';
+        state.targetColor = blendColors(state.contents);
+      }
+    }
+
+    function addSubstance(key, source = 'Кнопка') {
+      if (state.isClearing || !inventory[key]) return;
+      const item = inventory[key];
+      state.seenSubstances.add(key);
+      state.contents.push(key);
+      state.targetLevel = Math.min(78, state.targetLevel + 12 + state.contents.length * 2);
+      state.targetColor = blendColors(state.contents);
+      state.reactionTimer = 0;
+      addJournal(`${item.icon} Добавлено вещество: <strong>${item.name}</strong> <span style="color:var(--muted)">(${source})</span>`);
+      if (key === 'vinegar' || key === 'soda') spawnBubbles(5);
+      maybeReact();
+      renderInventory();
+      renderState();
+    }
+
+    // ---------- Drag-and-drop: мышь и палец ----------
+    function isInsideFlask(clientX, clientY) {
+      const rect = els.flaskZone.getBoundingClientRect();
+      return clientX >= rect.left - 18 && clientX <= rect.right + 18 && clientY >= rect.top - 18 && clientY <= rect.bottom + 18;
+    }
+
+    function startPointerDrag(event) {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      const card = event.currentTarget;
+      state.pointerDrag = { key: card.dataset.substance, startX: event.clientX, startY: event.clientY, moved: false, card };
+      card.setPointerCapture?.(event.pointerId);
+    }
+
+    function movePointerDrag(event) {
+      if (!state.pointerDrag) return;
+      const drag = state.pointerDrag;
+      const distance = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
+      if (distance > 8) {
+        drag.moved = true;
+        drag.card.classList.add('is-dragging');
+        els.flaskZone.classList.toggle('is-over', isInsideFlask(event.clientX, event.clientY));
+        event.preventDefault();
+      }
+    }
+
+    function endPointerDrag(event) {
+      if (!state.pointerDrag) return;
+      const drag = state.pointerDrag;
+      drag.card.classList.remove('is-dragging');
+      els.flaskZone.classList.remove('is-over');
+      if (drag.moved && isInsideFlask(event.clientX, event.clientY)) addSubstance(drag.key, 'Перетаскивание');
+      else if (!drag.moved) openFacts(drag.key);
+      state.pointerDrag = null;
+    }
+
+    // ---------- Кнопки и управление ----------
+    function toggleHeat() {
+      state.isHeating = !state.isHeating;
+      if (state.isHeating) {
+        addJournal('🔥 Спиртовка включена: температура повышается.');
+        if (state.contents.includes('copper') || state.contents.includes('alcohol')) maybeReact();
+        showToast('Нагрев включён', state.contents.includes('alcohol') ? 'Спирт готов к горению.' : 'Проверь, изменится ли реакция.');
+      } else {
+        addJournal('⏹ Спиртовка выключена.');
+        state.activeReaction = findReaction();
+      }
+      renderState();
+    }
+
+    function clearFlask() {
+      if (!state.contents.length || state.isClearing) return;
+      state.isClearing = true;
+      els.flaskBody.classList.add('is-draining');
+      state.targetLevel = 0;
+      addJournal('↺ Колба опустошена. Можно начинать новый опыт.');
+      setTimeout(() => {
+        state.contents = [];
+        state.targetLevel = 8;
+        state.targetColor = '#4ea6c9';
+        state.activeReaction = null;
+        state.lastReactionSignature = '';
+        state.reactionTimer = 0;
+        state.isClearing = false;
+        els.flaskBody.classList.remove('is-draining');
+        renderState();
+      }, 760);
+    }
+
+    els.heatButton.addEventListener('click', toggleHeat);
+    els.clearButton.addEventListener('click', clearFlask);
+    els.closeModal.addEventListener('click', closeFacts);
+    els.factModal.addEventListener('click', (event) => { if (event.target === els.factModal) closeFacts(); });
+    els.modalAddButton.addEventListener('click', () => { if (state.modalSubstance) { addSubstance(state.modalSubstance, 'Карточка фактов'); closeFacts(); } });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeFacts(); });
+    document.addEventListener('pointermove', movePointerDrag, { passive: false });
+    document.addEventListener('pointerup', endPointerDrag);
+    els.flaskZone.addEventListener('dragover', (event) => { event.preventDefault(); els.flaskZone.classList.add('is-over'); });
+    els.flaskZone.addEventListener('dragleave', () => els.flaskZone.classList.remove('is-over'));
+    els.flaskZone.addEventListener('drop', (event) => { event.preventDefault(); els.flaskZone.classList.remove('is-over'); const key = event.dataTransfer.getData('text/plain'); if (key) addSubstance(key, 'Drag-and-drop'); });
+
+    // ---------- Главный цикл: плавно меняет уровень, цвет и рисует частицы ----------
+    function hexToRgb(hex) {
+      const value = hex.replace('#', '');
+      return [parseInt(value.slice(0, 2), 16), parseInt(value.slice(2, 4), 16), parseInt(value.slice(4, 6), 16)];
+    }
+    function mixHex(from, to, amount) {
+      const a = hexToRgb(from), b = hexToRgb(to);
+      const result = a.map((value, index) => Math.round(value + (b[index] - value) * amount));
+      return `#${result.map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+    }
+
+    function animate(time = 0) {
+      const delta = Math.min(40, time - (state.lastFrame || time));
+      state.lastFrame = time;
+      state.level += (state.targetLevel - state.level) * Math.min(1, delta * .006);
+      state.currentColor = mixHex(state.currentColor, state.targetColor, Math.min(1, delta * .0032));
+      if (state.contents.length) state.reactionTimer += delta;
+      if (state.activeReaction?.needsTime && state.reactionTimer > 4500) maybeReact();
+      els.liquid.style.height = `${Math.max(4, Math.min(82, state.level))}%`;
+      els.liquid.style.setProperty('--liquid-color', state.currentColor);
+      updateAndDrawParticles(delta || 16, time);
+      requestAnimationFrame(animate);
+    }
+
+    // ---------- Старт ----------
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    renderInventory();
+    renderState();
+    addJournal('Система запущена. Выбери вещество на полке, чтобы узнать о нём больше.');
+    requestAnimationFrame(animate);
