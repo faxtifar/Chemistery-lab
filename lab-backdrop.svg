@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Тёмный фон химической лаборатории">
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#081b2b"/><stop offset=".65" stop-color="#06121f"/><stop offset="1" stop-color="#030a12"/></linearGradient>
+    <linearGradient id="bench" x2="0" y2="1"><stop stop-color="#344457"/><stop offset="1" stop-color="#131d2a"/></linearGradient>
+    <linearGradient id="glass" x2="1" y2="1"><stop stop-color="#8fe8ff" stop-opacity=".1"/><stop offset=".5" stop-color="#e8fbff" stop-opacity=".22"/><stop offset="1" stop-color="#4fafd1" stop-opacity=".06"/></linearGradient>
+    <radialGradient id="cyanGlow"><stop stop-color="#63e5ff" stop-opacity=".5"/><stop offset="1" stop-color="#63e5ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="amberGlow"><stop stop-color="#ffb665" stop-opacity=".32"/><stop offset="1" stop-color="#ffb665" stop-opacity="0"/></radialGradient>
+    <filter id="blur"><feGaussianBlur stdDeviation="18"/></filter>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <circle cx="220" cy="180" r="260" fill="url(#cyanGlow)" filter="url(#blur)"/>
+  <circle cx="1370" cy="310" r="230" fill="url(#amberGlow)" filter="url(#blur)"/>
+  <g opacity=".26" stroke="#8bd4ec" stroke-width="2" fill="none">
+    <path d="M0 190H1600M0 355H1600M0 510H1600"/>
+    <path d="M170 0V510M530 0V510M910 0V510M1280 0V510"/>
+  </g>
+  <g opacity=".58" stroke="#6dabc1" stroke-width="10">
+    <path d="M0 205H1600M0 370H1600M0 525H1600"/>
+  </g>
+  <g stroke="#b9edff" stroke-width="5" fill="url(#glass)" opacity=".52">
+    <path d="M108 92h58v74l-12 20v87c0 17-12 30-29 30s-29-13-29-30v-87l-12-20V92z"/>
+    <path d="M285 234h34l8 57 32 105c5 18-9 31-40 31s-45-13-40-31l32-105 8-57z"/>
+    <path d="M410 98h38v78l-8 15v105c0 20-14 34-35 34s-35-14-35-34V191l-8-15V98z"/>
+    <path d="M1178 66h52v86l-10 20v118c0 21-16 36-42 36s-42-15-42-36V172l-10-20V66z"/>
+    <path d="M1330 220h30l9 55 30 101c5 17-8 29-39 29s-44-12-39-29l30-101 9-55z"/>
+    <path d="M1470 86h42v65l-9 18v96c0 19-14 32-37 32s-37-13-37-32v-96l-9-18V86z"/>
+  </g>
+  <g fill="#6ce4ff" opacity=".35">
+    <circle cx="137" cy="208" r="11"/><circle cx="427" cy="210" r="9"/><circle cx="1203" cy="204" r="12"/><circle cx="1491" cy="185" r="10"/>
+  </g>
+  <g opacity=".45" fill="#d9f8ff">
+    <circle cx="90" cy="110" r="2"/><circle cx="240" cy="275" r="3"/><circle cx="730" cy="160" r="2"/><circle cx="1010" cy="280" r="3"/><circle cx="1425" cy="112" r="2"/>
+  </g>
+  <rect y="668" width="1600" height="232" fill="url(#bench)"/>
+  <path d="M0 680H1600" stroke="#d6a765" stroke-opacity=".35" stroke-width="4"/>
+  <path d="M0 744C290 714 520 780 810 744S1325 712 1600 750M0 850C320 816 570 884 950 845S1335 820 1600 864" fill="none" stroke="#6c7f92" stroke-opacity=".2" stroke-width="8"/>
+  <g opacity=".36" stroke="#8ce8ff" fill="none" stroke-width="3">
+    <circle cx="795" cy="255" r="112"/><path d="M795 143v224M683 255h224M730 190l130 130M860 190L730 320"/>
+  </g>
+</svg>

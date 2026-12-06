@@ -105,7 +105,7 @@
       factIntro: $('#factIntro'), factWhere: $('#factWhere'), factInteresting: $('#factInteresting'), factUses: $('#factUses'), modalAddButton: $('#modalAddButton'), closeModal: $('#closeModal'), toastStack: $('#toastStack')
     };
 
-    // ---------- Canvas и частицы ----------
+    // ---------- Canvas и частицы: простая физика с гравитацией, drag и плавучестью ----------
     const ctx = els.canvas.getContext('2d');
     let particles = [];
     let canvasWidth = 0;
@@ -125,13 +125,16 @@
     function getFlaskMetrics() {
       const stage = els.labStage.getBoundingClientRect();
       const flask = els.flaskBody.getBoundingClientRect();
+      const liquidRatio = Math.max(.05, Math.min(.82, state.level / 100));
       return {
         x: flask.left - stage.left,
         y: flask.top - stage.top,
         width: flask.width,
         height: flask.height,
         centerX: flask.left - stage.left + flask.width / 2,
-        surfaceY: flask.bottom - stage.top - (flask.height * Math.max(state.level, 5) / 100)
+        bottomY: flask.bottom - stage.top - 5,
+        surfaceY: flask.bottom - stage.top - (flask.height * liquidRatio),
+        liquidRatio
       };
     }
 
@@ -141,24 +144,54 @@
         type, x: options.x ?? canvasWidth / 2, y: options.y ?? canvasHeight / 2,
         vx: options.vx ?? (Math.random() - .5) * .45, vy: options.vy ?? -(.3 + Math.random() * .8),
         size: options.size ?? (type === 'bubble' ? 2 + Math.random() * 4 : 3 + Math.random() * 7),
-        alpha: options.alpha ?? 1, life, maxLife: life, color: options.color || '#bcefff', wobble: Math.random() * Math.PI * 2
+        alpha: options.alpha ?? 1, life, maxLife: life, color: options.color || '#bcefff',
+        wobble: Math.random() * Math.PI * 2, buoyancy: options.buoyancy ?? 0, mass: options.mass ?? 1,
+        rotation: Math.random() * Math.PI * 2, spin: (Math.random() - .5) * .002
       });
     }
 
     function spawnBubbles(amount = 12) {
       const f = getFlaskMetrics();
-      for (let i = 0; i < amount; i++) addParticle('bubble', { x: f.x + 18 + Math.random() * Math.max(25, f.width - 36), y: f.y + f.height - 15 - Math.random() * 22, vy: -.25 - Math.random() * .75, size: 1.7 + Math.random() * 4, color: i % 3 ? '#f6ffff' : '#a9efff', life: 1250 + Math.random() * 1500 });
+      for (let i = 0; i < amount; i++) addParticle('bubble', {
+        x: f.x + 18 + Math.random() * Math.max(25, f.width - 36),
+        y: f.bottomY - 10 - Math.random() * Math.max(18, f.height * .18),
+        vy: -.03 - Math.random() * .12, vx: (Math.random() - .5) * .06,
+        size: 1.7 + Math.random() * 4, color: i % 3 ? '#f6ffff' : '#a9efff',
+        life: 1250 + Math.random() * 1500, buoyancy: .00032
+      });
+    }
+
+    // Маленькая струя капель появляется там, где образец входит в колбу.
+    function spawnPour() {
+      const f = getFlaskMetrics();
+      for (let i = 0; i < 9; i++) addParticle('droplet', {
+        x: f.centerX + (Math.random() - .5) * 28, y: f.y + 2,
+        vx: (Math.random() - .5) * .35, vy: .12 + Math.random() * .2,
+        size: 1.3 + Math.random() * 2.4, color: state.targetColor, life: 650 + Math.random() * 500,
+        buoyancy: -.00005
+      });
     }
 
     function spawnSteam(amount = 3) {
       const f = getFlaskMetrics();
-      for (let i = 0; i < amount; i++) addParticle('steam', { x: f.centerX + (Math.random() - .5) * f.width * .44, y: f.y + 8, vx: (Math.random() - .5) * .25, vy: -.28 - Math.random() * .35, size: 8 + Math.random() * 12, color: '#d9f8ff', alpha: .3, life: 1700 + Math.random() * 1300 });
+      for (let i = 0; i < amount; i++) addParticle('steam', {
+        x: f.centerX + (Math.random() - .5) * f.width * .44, y: f.surfaceY - 2,
+        vx: (Math.random() - .5) * .035, vy: -.08 - Math.random() * .07,
+        size: 8 + Math.random() * 12, color: '#d9f8ff', alpha: .3,
+        life: 1700 + Math.random() * 1300
+      });
     }
 
     function spawnFlame(amount = 4) {
       const f = getFlaskMetrics();
       const fuel = state.contents.includes('alcohol');
-      for (let i = 0; i < amount; i++) addParticle('flame', { x: f.centerX + (Math.random() - .5) * (fuel ? 33 : 22), y: f.y + f.height + 52, vx: (Math.random() - .5) * .35, vy: -(1.2 + Math.random() * 1.1), size: fuel ? 3 + Math.random() * 5 : 2 + Math.random() * 3, color: i % 3 === 0 ? '#66dfff' : (i % 2 ? '#ff863d' : '#ffd46a'), life: 400 + Math.random() * 500 });
+      for (let i = 0; i < amount; i++) addParticle('flame', {
+        x: f.centerX + (Math.random() - .5) * (fuel ? 33 : 22), y: f.bottomY + 57,
+        vx: (Math.random() - .5) * .16, vy: -(0.16 + Math.random() * .16),
+        size: fuel ? 3 + Math.random() * 5 : 2 + Math.random() * 3,
+        color: i % 3 === 0 ? '#66dfff' : (i % 2 ? '#ff863d' : '#ffd46a'),
+        life: 400 + Math.random() * 500, buoyancy: .00018
+      });
     }
 
     function drawWave(time) {
@@ -188,25 +221,53 @@
         if (Math.random() < .22) spawnSteam(1);
       }
       if (state.activeReaction?.effect === 'bubbles' && Math.random() < .45) spawnBubbles(2);
+      const flask = getFlaskMetrics();
+      const dt = Math.min(delta, 34);
+
       particles = particles.filter((p) => {
-        p.life -= delta;
+        p.life -= dt;
         if (p.life <= 0) return false;
-        p.x += p.vx * delta * .06;
-        p.y += p.vy * delta * .06;
-        p.vy += p.type === 'bubble' ? -.004 : (p.type === 'flame' ? -.002 : -.0006);
-        p.wobble += delta * .004;
+        const previousY = p.y;
+        const isInLiquid = p.y > flask.surfaceY && p.y < flask.bottomY;
+        // Вязкость тормозит движение внутри жидкости; пузырьки, наоборот, всплывают.
+        const drag = isInLiquid ? (p.type === 'bubble' ? .968 : .91) : (p.type === 'flame' ? .985 : .995);
+        const gravity = p.type === 'flame' ? -.0004 : (p.type === 'steam' ? -.0002 : .00022);
+        const buoyancy = p.type === 'bubble' && isInLiquid ? -.00054 : p.buoyancy;
+        p.vy += (gravity + buoyancy) * dt;
+        p.vx += Math.sin(p.wobble + time / 700) * .000025 * dt;
+        p.vx *= drag; p.vy *= drag;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.wobble += dt * .004;
+        p.rotation += p.spin * dt;
+
+        // Пузырёк достигает поверхности, лопается и создаёт короткий всплеск.
+        if (p.type === 'bubble' && previousY < flask.surfaceY && p.y <= flask.surfaceY) {
+          p.life = Math.min(p.life, 120);
+          p.size *= 1.7;
+        }
+        // Капля отскакивает от поверхности, чтобы вход в раствор не выглядел плоско.
+        if (p.type === 'droplet' && p.y >= flask.surfaceY && previousY < flask.surfaceY) {
+          p.y = flask.surfaceY; p.vy *= -.42; p.vx *= .78;
+        }
+        // Не даём частицам проходить сквозь стекло колбы.
+        if (isInLiquid && (p.x < flask.x + 8 || p.x > flask.x + flask.width - 8)) p.vx *= -.72;
+
         const progress = p.life / p.maxLife;
         p.alpha = p.type === 'bubble' ? Math.min(1, (1 - progress) * 5, progress * 5) : progress;
         ctx.save();
         ctx.globalAlpha = p.alpha * (p.type === 'steam' ? .55 : 1);
         if (p.type === 'bubble') {
           ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.strokeStyle = p.color; ctx.lineWidth = 1.15; ctx.shadowColor = p.color; ctx.shadowBlur = 8; ctx.stroke();
+          ctx.beginPath(); ctx.arc(p.x - p.size * .3, p.y - p.size * .35, Math.max(.5, p.size * .18), 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
           if (progress < .12) { ctx.globalAlpha = p.alpha * 1.5; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 1.8, 0, Math.PI * 2); ctx.strokeStyle = '#ffffff'; ctx.stroke(); }
+        } else if (p.type === 'droplet') {
+          ctx.beginPath(); ctx.ellipse(p.x, p.y, p.size * .7, p.size * 1.35, p.rotation, 0, Math.PI * 2); ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 8; ctx.fill();
         } else {
           ctx.beginPath(); ctx.arc(p.x + Math.sin(p.wobble) * 2, p.y, p.size * (p.type === 'steam' ? 1.15 : 1), 0, Math.PI * 2); ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = p.type === 'flame' ? 13 : 12; ctx.fill();
         }
         ctx.restore();
-        return p.y > -35 && p.y < canvasHeight + 50;
+        return p.y > -35 && p.y < canvasHeight + 70;
       });
     }
 
@@ -357,6 +418,7 @@
       const item = inventory[key];
       state.seenSubstances.add(key);
       state.contents.push(key);
+      spawnPour();
       state.targetLevel = Math.min(78, state.targetLevel + 12 + state.contents.length * 2);
       state.targetColor = blendColors(state.contents);
       state.reactionTimer = 0;

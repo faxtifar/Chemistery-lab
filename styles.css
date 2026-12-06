@@ -89,9 +89,11 @@
     .lab-stage {
       position: relative; min-height: 590px; overflow: hidden; isolation: isolate;
       background:
-        radial-gradient(circle at 50% 42%, rgba(45, 124, 160, .14), transparent 20rem),
-        linear-gradient(180deg, rgba(5, 18, 31, .2), rgba(3, 10, 18, .84));
+        linear-gradient(180deg, rgba(5, 18, 31, .36), rgba(3, 10, 18, .88)),
+        radial-gradient(circle at 50% 42%, rgba(45, 124, 160, .16), transparent 20rem),
+        url('/manus-storage/public/async-images/RGGVIenzbOBpXw5i4ulPWu/image-1.webp') center / cover no-repeat, url('lab-backdrop.svg') center / cover no-repeat;
     }
+    .lab-stage .stage-caption::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #66f0c0; box-shadow: 0 0 14px #66f0c0; }
     .lab-stage::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .22; background-image: linear-gradient(rgba(130,180,205,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(130,180,205,.07) 1px, transparent 1px); background-size: 44px 44px; mask-image: linear-gradient(to bottom, #000, transparent 72%); }
     .lab-stage::after { content: ""; position: absolute; z-index: 0; left: 0; right: 0; bottom: 0; height: 128px; border-top: 1px solid rgba(212, 170, 105, .26); background: linear-gradient(180deg, rgba(51, 61, 75, .66), rgba(20, 28, 39, .95)); box-shadow: inset 0 12px 28px rgba(2, 7, 12, .4); }
     .bench-line { position: absolute; left: 7%; right: 7%; bottom: 119px; z-index: 1; height: 1px; background: rgba(122, 207, 225, .14); }
