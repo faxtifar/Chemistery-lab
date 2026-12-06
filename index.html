@@ -40,6 +40,11 @@
 
         <div class="lab-stage" id="labStage">
           <div class="stage-caption"><span class="stage-tag">EXPERIMENT</span><span>Камера наблюдения: <strong id="experimentState">ожидание образца</strong></span></div>
+          <div class="temperature-panel" aria-label="Температура смеси">
+            <div class="temperature-head"><span>Температура смеси</span><strong id="temperatureValue">21 °C</strong></div>
+            <div class="temperature-track"><span id="temperatureFill"></span></div>
+            <small id="temperatureState">комнатная температура</small>
+          </div>
           <canvas id="labCanvas" aria-hidden="true"></canvas>
           <div class="flask-zone" id="flaskZone" aria-label="Колба — зона для добавления веществ">
             <div class="drop-zone" aria-hidden="true"></div>

@@ -97,6 +97,13 @@
     .lab-stage::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: .22; background-image: linear-gradient(rgba(130,180,205,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(130,180,205,.07) 1px, transparent 1px); background-size: 44px 44px; mask-image: linear-gradient(to bottom, #000, transparent 72%); }
     .lab-stage::after { content: ""; position: absolute; z-index: 0; left: 0; right: 0; bottom: 0; height: 128px; border-top: 1px solid rgba(212, 170, 105, .26); background: linear-gradient(180deg, rgba(51, 61, 75, .66), rgba(20, 28, 39, .95)); box-shadow: inset 0 12px 28px rgba(2, 7, 12, .4); }
     .bench-line { position: absolute; left: 7%; right: 7%; bottom: 119px; z-index: 1; height: 1px; background: rgba(122, 207, 225, .14); }
+    .temperature-panel { position: absolute; top: 16px; right: 20px; z-index: 6; width: min(230px, 38%); padding: 11px 12px; border: 1px solid rgba(255, 173, 91, .28); border-radius: 13px; background: rgba(9, 22, 35, .78); box-shadow: 0 10px 25px rgba(0,0,0,.22), inset 0 0 18px rgba(255, 157, 67, .05); backdrop-filter: blur(9px); }
+    .temperature-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .temperature-head span { color: #c9dce5; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+    .temperature-head strong { color: #ffd08d; font-size: 18px; letter-spacing: -.03em; }
+    .temperature-track { height: 6px; margin-top: 9px; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.1); }
+    .temperature-track span { display: block; width: 2%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #69ddff, #ffe08a 55%, #ff754d); box-shadow: 0 0 12px rgba(255, 156, 71, .4); transition: width .35s ease; }
+    .temperature-panel small { display: block; margin-top: 6px; color: var(--muted); font-size: 10px; }
     .stage-caption { position: absolute; top: 19px; left: 22px; z-index: 2; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
     .stage-caption strong { color: #dff7ff; }
     .stage-caption .stage-tag { padding: 4px 7px; border: 1px solid rgba(98,221,255,.2); border-radius: 6px; color: var(--cyan); background: rgba(98,221,255,.07); font-size: 10px; font-weight: 800; }
@@ -121,7 +128,7 @@
     .flask-zone.is-over .flask-body { box-shadow: 0 0 40px rgba(98,221,255,.25), inset 13px 0 20px rgba(255,255,255,.1); }
 
     /* ---------- Спиртовка ---------- */
-    .burner { position: absolute; z-index: 4; left: 50%; bottom: 12px; width: 88px; transform: translateX(-50%); text-align: center; }
+    .burner { position: absolute; z-index: 1; left: 50%; bottom: 12px; width: 88px; transform: translateX(-50%); text-align: center; }
     .flame { position: absolute; left: 50%; bottom: 47px; width: 37px; height: 68px; opacity: 0; transform: translateX(-50%) scale(.55); transition: opacity .25s ease, transform .35s ease; filter: drop-shadow(0 0 13px rgba(255,126,49,.65)); pointer-events: none; }
     .burner.is-on .flame { opacity: 1; transform: translateX(-50%) scale(1); animation: flame-breathe 1.15s ease-in-out infinite alternate; }
     .flame::before, .flame::after { content: ""; position: absolute; bottom: 0; left: 50%; border-radius: 70% 35% 65% 35%; transform-origin: 50% 100%; transform: translateX(-50%) rotate(15deg); }
@@ -226,6 +233,7 @@
       .shelf-edge { left: 15px; right: 15px; }
       .stage-caption { top: 15px; left: 16px; }
       .stage-caption span:not(.stage-tag) { display: none; }
+      .temperature-panel { top: 54px; right: 16px; width: 190px; }
       .lab-stage { min-height: 510px; }
       .flask-zone { width: min(260px, 73vw); bottom: 88px; }
       .flask-body { height: 222px; }

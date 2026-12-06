@@ -86,6 +86,8 @@
       level: 8,
       currentColor: '#4ea6c9',
       targetColor: '#4ea6c9',
+      temperature: 21,
+      targetTemperature: 21,
       isHeating: false,
       isClearing: false,
       activeReaction: null,
@@ -100,7 +102,7 @@
     const els = {
       inventory: $('#inventory'), labStage: $('#labStage'), flaskZone: $('#flaskZone'), flaskBody: $('#flaskBody'), liquid: $('#liquid'),
       canvas: $('#labCanvas'), burner: $('#burner'), heatButton: $('#heatButton'), clearButton: $('#clearButton'), statusText: $('#statusText'),
-      experimentState: $('#experimentState'), flaskVolume: $('#flaskVolume'), journal: $('#journal'), journalCount: $('#journalCount'), reactionCount: $('#reactionCount'),
+      experimentState: $('#experimentState'), flaskVolume: $('#flaskVolume'), temperatureValue: $('#temperatureValue'), temperatureFill: $('#temperatureFill'), temperatureState: $('#temperatureState'), journal: $('#journal'), journalCount: $('#journalCount'), reactionCount: $('#reactionCount'),
       seenLabel: $('#seenLabel'), factModal: $('#factModal'), factModalCard: $('#factModalCard'), factHero: $('#factHero'), factIcon: $('#factIcon'), factTitle: $('#factTitle'), factFormula: $('#factFormula'),
       factIntro: $('#factIntro'), factWhere: $('#factWhere'), factInteresting: $('#factInteresting'), factUses: $('#factUses'), modalAddButton: $('#modalAddButton'), closeModal: $('#closeModal'), toastStack: $('#toastStack')
     };
@@ -125,6 +127,7 @@
     function getFlaskMetrics() {
       const stage = els.labStage.getBoundingClientRect();
       const flask = els.flaskBody.getBoundingClientRect();
+      const neck = document.querySelector('.flask-neck').getBoundingClientRect();
       const liquidRatio = Math.max(.05, Math.min(.82, state.level / 100));
       return {
         x: flask.left - stage.left,
@@ -134,6 +137,7 @@
         centerX: flask.left - stage.left + flask.width / 2,
         bottomY: flask.bottom - stage.top - 5,
         surfaceY: flask.bottom - stage.top - (flask.height * liquidRatio),
+        mouthY: neck.top - stage.top + 8,
         liquidRatio
       };
     }
@@ -175,7 +179,7 @@
     function spawnSteam(amount = 3) {
       const f = getFlaskMetrics();
       for (let i = 0; i < amount; i++) addParticle('steam', {
-        x: f.centerX + (Math.random() - .5) * f.width * .44, y: f.surfaceY - 2,
+        x: f.centerX + (Math.random() - .5) * 22, y: f.mouthY - 2,
         vx: (Math.random() - .5) * .035, vy: -.08 - Math.random() * .07,
         size: 8 + Math.random() * 12, color: '#d9f8ff', alpha: .3,
         life: 1700 + Math.random() * 1300
@@ -250,6 +254,14 @@
         if (p.type === 'droplet' && p.y >= flask.surfaceY && previousY < flask.surfaceY) {
           p.y = flask.surfaceY; p.vy *= -.42; p.vx *= .78;
         }
+        // Огонь остаётся под дном: он не проходит через стекло колбы.
+        if (p.type === 'flame' && p.y <= flask.bottomY + 2) {
+          p.y = flask.bottomY + 2; p.vy = Math.min(0, p.vy); p.life = Math.min(p.life, 80);
+        }
+        // Пар появляется из горлышка и не может «родиться» внутри раствора.
+        if (p.type === 'steam' && p.y >= flask.mouthY) {
+          p.y = flask.mouthY; p.vy = -Math.abs(p.vy);
+        }
         // Не даём частицам проходить сквозь стекло колбы.
         if (isInLiquid && (p.x < flask.x + 8 || p.x > flask.x + flask.width - 8)) p.vx *= -.72;
 
@@ -299,6 +311,10 @@
       els.liquid.style.height = `${Math.max(4, Math.min(82, state.level))}%`;
       els.liquid.style.setProperty('--liquid-color', state.currentColor);
       els.flaskVolume.textContent = `${volume} мл · ${state.contents.length ? `${state.contents.length} образца` : 'пусто'}`;
+      const temperature = Math.round(state.temperature);
+      els.temperatureValue.textContent = `${temperature} °C`;
+      els.temperatureFill.style.width = `${Math.max(2, Math.min(100, ((temperature - 20) / 65) * 100))}%`;
+      els.temperatureState.textContent = state.isHeating ? (state.contents.includes('alcohol') ? 'горючая смесь · быстрый нагрев' : 'спиртовка включена · нагрев') : (temperature > 24 ? 'смесь постепенно остывает' : 'комнатная температура');
       els.burner.classList.toggle('is-on', state.isHeating);
       els.burner.classList.toggle('is-fuel', state.isHeating && state.contents.includes('alcohol'));
       els.heatButton.classList.toggle('is-on', state.isHeating);
@@ -525,6 +541,8 @@
       state.lastFrame = time;
       state.level += (state.targetLevel - state.level) * Math.min(1, delta * .006);
       state.currentColor = mixHex(state.currentColor, state.targetColor, Math.min(1, delta * .0032));
+      state.targetTemperature = state.isHeating ? (state.contents.includes('alcohol') ? 82 : 68) : 21;
+      state.temperature += (state.targetTemperature - state.temperature) * Math.min(1, delta * .0022);
       if (state.contents.length) state.reactionTimer += delta;
       if (state.activeReaction?.needsTime && state.reactionTimer > 4500) maybeReact();
       els.liquid.style.height = `${Math.max(4, Math.min(82, state.level))}%`;
