@@ -63,6 +63,20 @@
         where: 'В железных рудах, метеоритах, инструментах и каркасе зданий.',
         interesting: 'Ржавчина — это не просто грязь, а новый рыхлый материал, который образуется при реакции с водой и кислородом.',
         uses: 'В строительстве, машинах, инструментах, магнитах и производстве стали.'
+      },
+      sulfuricAcid: {
+        name: 'Серная кислота', icon: '⚗️', formula: 'H₂SO₄ · сильная кислота', color: '#d8c56d', accent: '#ffe39a', amount: 18, volume: 18,
+        intro: 'Серная кислота — очень сильная и едкая кислота. В лаборатории с ней работают только в защитных очках и перчатках.',
+        where: 'В промышленности её получают из серосодержащих руд; в природе она встречается в вулканических газах.',
+        interesting: 'При смешивании с водой выделяется много тепла, поэтому кислоту добавляют в воду медленно, а не наоборот.',
+        uses: 'В аккумуляторах, производстве удобрений, красителей и очистке руд. В опытах используем только безопасную виртуальную модель.'
+      },
+      zinc: {
+        name: 'Цинк', icon: '⬡', formula: 'Zn · металл', color: '#aebfc4', accent: '#d9f4f4', amount: 9, volume: 2,
+        intro: 'Цинк — серебристый металл, который защищает железо от ржавчины и активно реагирует с кислотами.',
+        where: 'В минералах сфалерите и смитсоните, а также в оцинкованных деталях и батарейках.',
+        interesting: 'В серной кислоте цинк постепенно растворяется, а пузырьки водорода поднимаются вверх.',
+        uses: 'Для оцинковки стали, изготовления сплавов, батареек и некоторых микроэлементов в организме.'
       }
     };
 
@@ -74,7 +88,9 @@
       'медь+нагрев': { id: 'copper-heat', ingredients: ['copper'], needsHeat: true, result: 'Зелёное пламя! Тест меди пройден', effect: 'green-flame', color: '#55efb5', message: 'При нагреве соединения меди окрасили пламя в зелёный оттенок.' },
       'железо+вода': { id: 'iron-water', ingredients: ['iron', 'water'], needsTime: true, result: 'Ржавчина: железо окисляется', effect: 'rust', color: '#a65e3b', message: 'Влага запустила медленное окисление железа. Наблюдение продолжается…' },
       'нагрев+спирт': { id: 'alcohol-heat', ingredients: ['alcohol'], needsHeat: true, result: 'Горение спирта: синее и оранжевое пламя', effect: 'fuel-flame', color: '#ff9c55', message: 'Спирт стал топливом: пламя выросло и засияло двумя цветами.' },
-      'уксус+вода': { id: 'vinegar-water', ingredients: ['water', 'vinegar'], result: 'Разбавление: кислота стала мягче', effect: 'mix', color: '#77cde2', message: 'Уксус смешался с водой — раствор стал более разбавленным.' }
+      'уксус+вода': { id: 'vinegar-water', ingredients: ['water', 'vinegar'], result: 'Разбавление: кислота стала мягче', effect: 'mix', color: '#77cde2', message: 'Уксус смешался с водой — раствор стал более разбавленным.' },
+      'сернаякислота+цинк': { id: 'sulfuric-acid-zinc', ingredients: ['sulfuricAcid', 'zinc'], result: 'Водород! Цинк растворяется в кислоте', effect: 'bubbles', color: '#e9f7ff', message: 'Цинк реагирует с серной кислотой: выделяются пузырьки водорода и образуется раствор сульфата цинка.' },
+      'вода+сернаякислота': { id: 'sulfuric-acid-water', ingredients: ['water', 'sulfuricAcid'], result: 'Разбавление кислоты: раствор нагрелся', effect: 'acid-heat', color: '#f0c36c', heatBoost: 12, message: 'Разбавление серной кислоты экзотермично: виртуальная смесь заметно нагрелась.' }
     };
 
     // ---------- Состояние эксперимента ----------
@@ -435,7 +451,7 @@
         card.addEventListener('dragend', () => card.classList.remove('is-dragging'));
         card.addEventListener('pointerdown', startPointerDrag);
       });
-      els.seenLabel.textContent = `${state.seenSubstances.size} / 8 изучено`;
+      els.seenLabel.textContent = `${state.seenSubstances.size} / ${Object.keys(inventory).length} изучено`;
     }
 
     function renderTemperatureReadout() {
@@ -468,7 +484,7 @@
       els.heatButton.textContent = state.isHeating ? '⏹ Выключить нагрев' : '🔥 Включить нагрев';
       els.statusText.textContent = state.isHeating ? 'Нагрев включён' : (state.activeReaction ? 'Реакция наблюдается' : 'Система готова');
       els.experimentState.textContent = state.isHeating ? 'идёт нагрев' : (state.contents.length ? 'образцы в колбе' : 'ожидание образца');
-      els.reactionCount.textContent = `${state.discovered.size} / 6`;
+      els.reactionCount.textContent = `${state.discovered.size} / ${Object.keys(reactionTable).length}`;
       els.journalCount.textContent = els.journal.querySelectorAll('.journal-entry').length;
       updateAchievements();
     }
@@ -476,7 +492,7 @@
     function updateAchievements() {
       $('#achievementFirst').classList.toggle('unlocked', state.discovered.size >= 1);
       $('#achievementFive').classList.toggle('unlocked', state.discovered.size >= 5);
-      $('#achievementAll').classList.toggle('unlocked', state.seenSubstances.size >= 8);
+      $('#achievementAll').classList.toggle('unlocked', state.seenSubstances.size >= Object.keys(inventory).length);
     }
 
     // ---------- Журнал и уведомления ----------
@@ -582,6 +598,7 @@
       const signature = reaction.id;
       state.activeReaction = reaction;
       if (reaction.id === 'salt-water') state.saltDissolved = true;
+      if (reaction.heatBoost) state.temperature += reaction.heatBoost;
       state.targetColor = reaction.color;
       if (state.lastReactionSignature !== signature) {
         state.lastReactionSignature = signature;
