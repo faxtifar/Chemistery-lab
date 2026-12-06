@@ -199,6 +199,98 @@
       });
     }
 
+    // ---------- Материальный слой Canvas: стекло, металл, тени и свет ----------
+    function roundedRectPath(x, y, width, height, radius) {
+      const r = Math.min(radius, width / 2, height / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + width, y, x + width, y + height, r);
+      ctx.arcTo(x + width, y + height, x, y + height, r);
+      ctx.arcTo(x, y + height, x, y, r);
+      ctx.arcTo(x, y, x + width, y, r);
+      ctx.closePath();
+    }
+
+    function drawCanvasBurner(time) {
+      const f = getFlaskMetrics();
+      const baseY = canvasHeight - 26;
+      const tankY = baseY - 42;
+      const hot = state.isHeating;
+
+      // Мягкая тень на столе и отражённое от пламени пятно света.
+      ctx.save();
+      const shadow = ctx.createRadialGradient(f.centerX, baseY + 2, 4, f.centerX, baseY + 2, 65);
+      shadow.addColorStop(0, hot ? 'rgba(255,151,68,.28)' : 'rgba(0,0,0,.45)');
+      shadow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = shadow;
+      ctx.beginPath(); ctx.ellipse(f.centerX, baseY + 5, 64, 17, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Металлический резервуар спиртовки рисуется поверх CSS-формы мягкими бликами.
+      ctx.save();
+      roundedRectPath(f.centerX - 29, tankY, 58, 42, 13);
+      const tank = ctx.createLinearGradient(f.centerX - 29, tankY, f.centerX + 29, tankY + 20);
+      tank.addColorStop(0, 'rgba(19,39,50,.86)'); tank.addColorStop(.27, 'rgba(211,231,235,.52)');
+      tank.addColorStop(.48, 'rgba(84,112,123,.7)'); tank.addColorStop(1, 'rgba(8,17,24,.92)');
+      ctx.fillStyle = tank; ctx.fill();
+      ctx.strokeStyle = 'rgba(218,246,255,.36)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(f.centerX - 18, tankY + 8, 36, 2);
+      for (let i = 0; i < 3; i++) { ctx.fillStyle = 'rgba(1,10,16,.78)'; ctx.beginPath(); ctx.arc(f.centerX + 20, tankY + 15 + i * 7, 2, 0, Math.PI * 2); ctx.fill(); }
+      // Нижняя ножка и эллиптический отражатель.
+      const base = ctx.createLinearGradient(f.centerX - 40, baseY - 19, f.centerX + 40, baseY);
+      base.addColorStop(0, '#1a2b36'); base.addColorStop(.45, '#a1b8bf'); base.addColorStop(.65, '#3c535f'); base.addColorStop(1, '#0b131a');
+      ctx.fillStyle = base; ctx.beginPath(); ctx.ellipse(f.centerX, baseY, 40, 12, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(224,244,250,.4)'; ctx.stroke();
+      ctx.restore();
+
+      if (hot) {
+        ctx.save();
+        const flicker = Math.sin(time / 120) * 3;
+        const glow = ctx.createRadialGradient(f.centerX, f.bottomY + 22, 2, f.centerX, f.bottomY + 22, state.contents.includes('alcohol') ? 58 : 43);
+        glow.addColorStop(0, state.contents.includes('copper') ? 'rgba(80,255,185,.45)' : 'rgba(255,142,59,.38)');
+        glow.addColorStop(1, 'rgba(255,105,38,0)');
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(f.centerX, f.bottomY + 22 + flicker, 60, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function drawCanvasGlass(time) {
+      const f = getFlaskMetrics();
+      const stage = els.labStage.getBoundingClientRect();
+      const neck = document.querySelector('.flask-neck').getBoundingClientRect();
+      const neckX = neck.left - stage.left;
+      const neckY = neck.top - stage.top;
+
+      ctx.save();
+      // Полупрозрачная внутренняя тень повторяет форму колбы и усиливает ощущение толщины стекла.
+      roundedRectPath(f.x + 3, f.y + 2, f.width - 6, f.height - 5, 28);
+      ctx.clip();
+      const glassShade = ctx.createLinearGradient(f.x, f.y, f.x + f.width, f.y + f.height);
+      glassShade.addColorStop(0, 'rgba(124,220,247,.08)');
+      glassShade.addColorStop(.42, 'rgba(255,255,255,.08)');
+      glassShade.addColorStop(.68, 'rgba(10,55,78,.04)');
+      glassShade.addColorStop(1, 'rgba(2,19,32,.32)');
+      ctx.fillStyle = glassShade; ctx.fillRect(f.x, f.y, f.width, f.height);
+      const edgeShade = ctx.createLinearGradient(f.x, 0, f.x + f.width, 0);
+      edgeShade.addColorStop(0, 'rgba(5,38,58,.34)'); edgeShade.addColorStop(.16, 'rgba(255,255,255,.2)');
+      edgeShade.addColorStop(.5, 'rgba(255,255,255,0)'); edgeShade.addColorStop(.88, 'rgba(0,35,53,.2)');
+      ctx.fillStyle = edgeShade; ctx.fillRect(f.x, f.y, f.width, f.height);
+      // Длинный белый блик и маленькая точка отражения.
+      ctx.strokeStyle = 'rgba(239,253,255,.38)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(f.x + 24, f.y + 23); ctx.lineTo(f.x + 18, f.y + f.height * .55); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.arc(f.x + 29, f.y + 30 + Math.sin(time / 900) * 4, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Толстый нижний ободок стекла и блик на горлышке.
+      ctx.save();
+      ctx.strokeStyle = 'rgba(203,245,255,.35)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(f.centerX, f.bottomY - 4, f.width * .34, 10, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(241,254,255,.44)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(neckX + 11, neckY + 22); ctx.lineTo(neckX + 11, neckY + 72); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(neckX + neck.width / 2, neckY + 10, neck.width / 2 + 4, 4, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
     function drawWave(time) {
       if (state.level < 9) return;
       const f = getFlaskMetrics();
@@ -220,6 +312,8 @@
 
     function updateAndDrawParticles(delta, time) {
       ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+      drawCanvasBurner(time);
+      drawCanvasGlass(time);
       drawWave(time);
       if (state.isHeating) {
         spawnFlame(state.contents.includes('alcohol') ? 2 : 1);
