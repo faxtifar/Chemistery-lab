@@ -88,7 +88,6 @@
       currentColor: '#4ea6c9',
       targetColor: '#4ea6c9',
       temperature: 21,
-      targetTemperature: 21,
       isHeating: false,
       isClearing: false,
       activeReaction: null,
@@ -319,9 +318,12 @@
         spawnFlame(state.contents.includes('alcohol') ? 2 : 1);
         const hasWater = hasMaterial('water');
         const hasAlcohol = hasMaterial('alcohol');
-        const waterBoiling = hasWater && state.temperature >= 98;
-        const alcoholBoiling = !hasWater && hasAlcohol && state.temperature >= 74;
-        if ((waterBoiling || alcoholBoiling) && Math.random() < .22) spawnSteam(1);
+        const waterBoiling = hasWater && state.temperature >= 100;
+        const alcoholBoiling = !hasWater && hasAlcohol && state.temperature >= 78;
+        const waterVaporIntensity = waterBoiling ? Math.min(.82, .08 + Math.max(0, state.temperature - 100) * .012) : 0;
+        const alcoholVaporIntensity = alcoholBoiling ? Math.min(.82, .12 + Math.max(0, state.temperature - 78) * .014) : 0;
+        const vaporIntensity = Math.max(waterVaporIntensity, alcoholVaporIntensity);
+        if (vaporIntensity && Math.random() < vaporIntensity) spawnSteam(Math.max(1, Math.ceil(vaporIntensity * 3)));
       }
       if (state.activeReaction?.effect === 'bubbles' && Math.random() < .45) spawnBubbles(2);
       const flask = getFlaskMetrics();
@@ -405,23 +407,18 @@
       els.seenLabel.textContent = `${state.seenSubstances.size} / 8 изучено`;
     }
 
-    function getHeatingTarget() {
-      const hasWater = hasMaterial('water');
-      const hasAlcohol = hasMaterial('alcohol');
-      if (hasWater && hasAlcohol) return 92; // простая модель смеси: кипит ниже чистой воды
-      if (hasWater) return 100;
-      if (hasAlcohol) return 78;
-      return 68;
-    }
-
     function renderTemperatureReadout() {
       const temperature = Math.round(state.temperature);
       const hasWater = hasMaterial('water');
       const hasAlcohol = hasMaterial('alcohol');
       els.temperatureValue.textContent = `${temperature} °C`;
       els.temperatureFill.style.width = `${Math.max(2, Math.min(100, ((temperature - 20) / 80) * 100))}%`;
-      if (hasWater && temperature >= 99) els.temperatureState.textContent = 'кипение воды · пар из горлышка';
-      else if (!hasWater && hasAlcohol && temperature >= 77) els.temperatureState.textContent = 'кипение спирта · испарение';
+      if (hasWater && temperature >= 100) {
+        const intensity = Math.max(1, Math.round(1 + (temperature - 100) / 25));
+        els.temperatureState.textContent = `кипение воды · интенсивность ×${intensity}`;
+      } else if (!hasWater && hasAlcohol && temperature >= 78) {
+        els.temperatureState.textContent = 'кипение спирта · испарение';
+      }
       else if (state.isHeating) els.temperatureState.textContent = 'спиртовка включена · температура растёт';
       else if (temperature > 24) els.temperatureState.textContent = 'смесь постепенно остывает';
       else els.temperatureState.textContent = 'комнатная температура';
@@ -512,10 +509,15 @@
 
     function evaporateAtBoiling(delta) {
       if (!state.isHeating) return;
-      const waterBoiling = hasMaterial('water') && state.temperature >= 98;
-      const alcoholBoiling = hasMaterial('alcohol') && !hasMaterial('water') && state.temperature >= 74;
-      if (waterBoiling) state.volumes.water = Math.max(0, state.volumes.water - delta * 0.0005);
-      if (alcoholBoiling) state.volumes.alcohol = Math.max(0, state.volumes.alcohol - delta * 0.0008);
+      const waterBoiling = hasMaterial('water') && state.temperature >= 100;
+      const alcoholBoiling = hasMaterial('alcohol') && !hasMaterial('water') && state.temperature >= 78;
+      const waterSuperheat = Math.max(0, state.temperature - 100);
+      const alcoholSuperheat = Math.max(0, state.temperature - 78);
+      // Чем выше температура над точкой кипения, тем быстрее уходит объём.
+      const waterRate = 0.00008 * Math.pow(1 + waterSuperheat / 35, 1.35);
+      const alcoholRate = 0.00018 * Math.pow(1 + alcoholSuperheat / 28, 1.25);
+      if (waterBoiling) state.volumes.water = Math.max(0, state.volumes.water - delta * waterRate);
+      if (alcoholBoiling) state.volumes.alcohol = Math.max(0, state.volumes.alcohol - delta * alcoholRate);
       if (waterBoiling || alcoholBoiling) state.targetLevel = volumeToLevel(totalVolume());
     }
 
@@ -682,8 +684,16 @@
       state.lastFrame = time;
       state.level += (state.targetLevel - state.level) * Math.min(1, delta * .006);
       state.currentColor = mixHex(state.currentColor, state.targetColor, Math.min(1, delta * .0032));
-      state.targetTemperature = state.isHeating ? getHeatingTarget() : 21;
-      state.temperature += (state.targetTemperature - state.temperature) * Math.min(1, delta * .0009);
+      if (state.isHeating) {
+        const thermalMass = hasMaterial('water') ? .78 : 1;
+        const fuelBoost = hasMaterial('alcohol') ? 1.18 : 1;
+        // Нагрев начинается медленно, но при высокой температуре становится мощнее.
+        const heatRate = (.00062 + Math.max(0, state.temperature) * .000009) * fuelBoost * thermalMass;
+        state.temperature += heatRate * delta;
+      } else {
+        // После выключения температура плавно возвращается к комнатной.
+        state.temperature += (21 - state.temperature) * Math.min(1, delta * .0009);
+      }
       evaporateAtBoiling(delta);
       renderTemperatureReadout();
       if (state.contents.length) state.reactionTimer += delta;
