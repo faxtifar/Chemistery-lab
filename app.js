@@ -81,6 +81,8 @@
     const state = {
       contents: [],
       volumes: {},
+      saltDissolved: false,
+      saltCrystallized: false,
       discovered: new Set(),
       seenSubstances: new Set(),
       targetLevel: 8,
@@ -290,6 +292,34 @@
       ctx.restore();
     }
 
+    function drawCrystallization(time) {
+      if (!state.saltCrystallized || !hasMaterial('salt')) return;
+      const f = getFlaskMetrics();
+      const y = f.bottomY - 8;
+      const crystalColor = state.temperature > 110 ? 'rgba(255,244,216,.92)' : 'rgba(222,247,255,.9)';
+      ctx.save();
+      // Плотный слой осадка повторяет дно колбы и слегка мерцает.
+      const sediment = ctx.createLinearGradient(f.x, y - 13, f.x, y + 5);
+      sediment.addColorStop(0, 'rgba(247,252,255,.06)');
+      sediment.addColorStop(.35, 'rgba(214,235,239,.42)');
+      sediment.addColorStop(1, 'rgba(98,132,145,.7)');
+      ctx.fillStyle = sediment;
+      ctx.beginPath(); ctx.ellipse(f.centerX, y, f.width * .31, 13, 0, 0, Math.PI * 2); ctx.fill();
+      // Небольшие кристаллы с разной высотой и бликом.
+      const crystals = [[-.25, 10, 7], [-.16, 16, 10], [-.06, 9, 5], [.03, 19, 12], [.14, 12, 8], [.24, 8, 5], [.32, 14, 7]];
+      crystals.forEach(([offset, height, width], index) => {
+        const x = f.centerX + f.width * offset;
+        const baseY = y + 3;
+        ctx.beginPath(); ctx.moveTo(x - width / 2, baseY); ctx.lineTo(x, baseY - height); ctx.lineTo(x + width / 2, baseY); ctx.closePath();
+        const crystal = ctx.createLinearGradient(x - width / 2, baseY, x + width / 2, baseY - height);
+        crystal.addColorStop(0, 'rgba(132,179,191,.55)'); crystal.addColorStop(.45, crystalColor); crystal.addColorStop(1, 'rgba(255,255,255,.98)');
+        ctx.fillStyle = crystal; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.stroke();
+        if ((index + Math.floor(time / 900)) % 3 === 0) { ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(x, baseY - height + 2, 1.5, 0, Math.PI * 2); ctx.fill(); }
+      });
+      ctx.restore();
+    }
+
     function drawWave(time) {
       if (state.level < 9) return;
       const f = getFlaskMetrics();
@@ -313,6 +343,7 @@
       ctx.clearRect(0, 0, canvasWidth, canvasHeight);
       drawCanvasBurner(time);
       drawCanvasGlass(time);
+      drawCrystallization(time);
       drawWave(time);
       if (state.isHeating) {
         spawnFlame(state.contents.includes('alcohol') ? 2 : 1);
@@ -516,8 +547,15 @@
       // Чем выше температура над точкой кипения, тем быстрее уходит объём.
       const waterRate = 0.00008 * Math.pow(1 + waterSuperheat / 35, 1.35);
       const alcoholRate = 0.00018 * Math.pow(1 + alcoholSuperheat / 28, 1.25);
+      const waterBefore = state.volumes.water || 0;
       if (waterBoiling) state.volumes.water = Math.max(0, state.volumes.water - delta * waterRate);
       if (alcoholBoiling) state.volumes.alcohol = Math.max(0, state.volumes.alcohol - delta * alcoholRate);
+      if (waterBoiling && waterBefore > 0.05 && state.volumes.water <= 0.05 && state.saltDissolved && hasMaterial('salt')) {
+        state.saltCrystallized = true;
+        state.saltDissolved = false;
+        addJournal('❄ Вода полностью испарилась: соль кристаллизовалась и осела на дне колбы.', true);
+        showToast('Кристаллизация', 'На дне образовался соляной осадок.');
+      }
       if (waterBoiling || alcoholBoiling) state.targetLevel = volumeToLevel(totalVolume());
     }
 
@@ -543,6 +581,7 @@
     function applyReaction(reaction) {
       const signature = reaction.id;
       state.activeReaction = reaction;
+      if (reaction.id === 'salt-water') state.saltDissolved = true;
       state.targetColor = reaction.color;
       if (state.lastReactionSignature !== signature) {
         state.lastReactionSignature = signature;
@@ -576,6 +615,12 @@
       state.seenSubstances.add(key);
       state.contents.push(key);
       state.volumes[key] = (state.volumes[key] || 0) + item.volume;
+      if (key === 'water' && hasMaterial('salt') && state.saltCrystallized) {
+        state.saltCrystallized = false;
+        state.saltDissolved = true;
+        addJournal('💧 Вода снова растворяет соляные кристаллы.');
+      }
+      if (key === 'water' && hasMaterial('salt')) state.saltDissolved = true;
       spawnPour();
       state.targetLevel = volumeToLevel(totalVolume());
       state.targetColor = blendColors(state.contents);
@@ -645,6 +690,8 @@
       setTimeout(() => {
         state.contents = [];
         state.volumes = {};
+        state.saltDissolved = false;
+        state.saltCrystallized = false;
         state.targetLevel = 8;
         state.targetColor = '#4ea6c9';
         state.activeReaction = null;
