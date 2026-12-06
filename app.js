@@ -222,7 +222,12 @@
       drawWave(time);
       if (state.isHeating) {
         spawnFlame(state.contents.includes('alcohol') ? 2 : 1);
-        if (Math.random() < .22) spawnSteam(1);
+        const hasWater = state.contents.includes('water');
+        const hasAlcohol = state.contents.includes('alcohol');
+        const waterBoiling = hasWater && state.temperature >= 98;
+        const alcoholBoiling = !hasWater && hasAlcohol && state.temperature >= 74;
+        if ((waterBoiling || alcoholBoiling) && Math.random() < .22) spawnSteam(1);
+        if (waterBoiling && Math.random() < .012) state.targetLevel = Math.max(8, state.targetLevel - .12);
       }
       if (state.activeReaction?.effect === 'bubbles' && Math.random() < .45) spawnBubbles(2);
       const flask = getFlaskMetrics();
@@ -306,15 +311,34 @@
       els.seenLabel.textContent = `${state.seenSubstances.size} / 8 изучено`;
     }
 
+    function getHeatingTarget() {
+      const hasWater = state.contents.includes('water');
+      const hasAlcohol = state.contents.includes('alcohol');
+      if (hasWater && hasAlcohol) return 92; // простая модель смеси: кипит ниже чистой воды
+      if (hasWater) return 100;
+      if (hasAlcohol) return 78;
+      return 68;
+    }
+
+    function renderTemperatureReadout() {
+      const temperature = Math.round(state.temperature);
+      const hasWater = state.contents.includes('water');
+      const hasAlcohol = state.contents.includes('alcohol');
+      els.temperatureValue.textContent = `${temperature} °C`;
+      els.temperatureFill.style.width = `${Math.max(2, Math.min(100, ((temperature - 20) / 80) * 100))}%`;
+      if (hasWater && temperature >= 99) els.temperatureState.textContent = 'кипение воды · пар из горлышка';
+      else if (!hasWater && hasAlcohol && temperature >= 77) els.temperatureState.textContent = 'кипение спирта · испарение';
+      else if (state.isHeating) els.temperatureState.textContent = 'спиртовка включена · температура растёт';
+      else if (temperature > 24) els.temperatureState.textContent = 'смесь постепенно остывает';
+      else els.temperatureState.textContent = 'комнатная температура';
+    }
+
     function renderState() {
       const volume = state.contents.reduce((sum, key) => sum + inventory[key].amount, 0);
       els.liquid.style.height = `${Math.max(4, Math.min(82, state.level))}%`;
       els.liquid.style.setProperty('--liquid-color', state.currentColor);
       els.flaskVolume.textContent = `${volume} мл · ${state.contents.length ? `${state.contents.length} образца` : 'пусто'}`;
-      const temperature = Math.round(state.temperature);
-      els.temperatureValue.textContent = `${temperature} °C`;
-      els.temperatureFill.style.width = `${Math.max(2, Math.min(100, ((temperature - 20) / 65) * 100))}%`;
-      els.temperatureState.textContent = state.isHeating ? (state.contents.includes('alcohol') ? 'горючая смесь · быстрый нагрев' : 'спиртовка включена · нагрев') : (temperature > 24 ? 'смесь постепенно остывает' : 'комнатная температура');
+      renderTemperatureReadout();
       els.burner.classList.toggle('is-on', state.isHeating);
       els.burner.classList.toggle('is-fuel', state.isHeating && state.contents.includes('alcohol'));
       els.heatButton.classList.toggle('is-on', state.isHeating);
@@ -541,8 +565,9 @@
       state.lastFrame = time;
       state.level += (state.targetLevel - state.level) * Math.min(1, delta * .006);
       state.currentColor = mixHex(state.currentColor, state.targetColor, Math.min(1, delta * .0032));
-      state.targetTemperature = state.isHeating ? (state.contents.includes('alcohol') ? 82 : 68) : 21;
+      state.targetTemperature = state.isHeating ? getHeatingTarget() : 21;
       state.temperature += (state.targetTemperature - state.temperature) * Math.min(1, delta * .0022);
+      renderTemperatureReadout();
       if (state.contents.length) state.reactionTimer += delta;
       if (state.activeReaction?.needsTime && state.reactionTimer > 4500) maybeReact();
       els.liquid.style.height = `${Math.max(4, Math.min(82, state.level))}%`;

@@ -137,8 +137,15 @@
     .burner.is-fuel .flame { width: 48px; height: 82px; filter: drop-shadow(0 0 20px rgba(255,111,49,.92)); }
     .burner.is-fuel .flame::before { width: 39px; height: 75px; }
     .burner.is-fuel .flame::after { width: 16px; height: 53px; }
-    .burner-base { width: 72px; height: 23px; margin: 0 auto; border: 1px solid rgba(205, 223, 231, .35); border-radius: 50% 50% 11px 11px; background: linear-gradient(180deg, #506170, #182632 55%, #080f16); box-shadow: 0 7px 12px rgba(0,0,0,.45); }
-    .burner-cap { width: 37px; height: 14px; margin: -29px auto 5px; border: 2px solid rgba(195, 225, 235, .36); border-radius: 50%; background: #172733; }
+    .burner-base { position: relative; z-index: 2; width: 80px; height: 24px; margin: 0 auto; border: 1px solid rgba(205, 223, 231, .42); border-radius: 50% 50% 11px 11px; background: linear-gradient(180deg, #708292 0%, #344552 35%, #182632 70%, #080f16 100%); box-shadow: 0 7px 12px rgba(0,0,0,.45), inset 0 2px 2px rgba(255,255,255,.25); }
+    .burner-base::after { content: ""; position: absolute; left: 9px; right: 9px; bottom: 5px; height: 3px; border-radius: 50%; background: rgba(0,0,0,.5); }
+    .burner-tank { position: relative; z-index: 1; width: 58px; height: 42px; margin: -23px auto 0; border: 1px solid rgba(220, 235, 240, .36); border-radius: 13px 13px 17px 17px; background: linear-gradient(105deg, #344d5b 0%, #a8c1c8 30%, #4b6571 53%, #172832 100%); box-shadow: inset 4px 0 6px rgba(255,255,255,.2), inset -4px 0 9px rgba(0,0,0,.35), 0 4px 10px rgba(0,0,0,.4); }
+    .burner-tank::before { content: ""; position: absolute; left: 9px; right: 9px; top: 8px; height: 2px; border-radius: 50%; background: rgba(255,255,255,.28); }
+    .burner-tank span, .burner-tank i, .burner-tank b { position: absolute; right: 7px; width: 4px; height: 4px; border-radius: 50%; background: #17242d; box-shadow: 0 0 4px rgba(160, 228, 242, .25); }
+    .burner-tank span { top: 15px; } .burner-tank i { top: 22px; } .burner-tank b { top: 29px; }
+    .burner-cap { position: relative; z-index: 2; width: 39px; height: 13px; margin: -42px auto 5px; border: 2px solid rgba(195, 225, 235, .48); border-radius: 50%; background: linear-gradient(180deg, #5e7380, #1a2c36); box-shadow: inset 0 2px 2px rgba(255,255,255,.22); }
+    .burner-glass { position: absolute; z-index: 1; left: 50%; bottom: 48px; width: 30px; height: 22px; border: 1px solid rgba(219, 248, 255, .4); border-radius: 12px 12px 5px 5px; background: linear-gradient(90deg, rgba(111,216,240,.08), rgba(255,255,255,.24), rgba(70,159,190,.06)); transform: translateX(-50%); box-shadow: inset 3px 0 5px rgba(255,255,255,.16); }
+    .burner-wick { position: absolute; left: 50%; bottom: -7px; width: 7px; height: 13px; border-radius: 3px 3px 0 0; background: #1a2022; transform: translateX(-50%); }
     .burner-label { display: block; margin-top: 7px; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 
     /* ---------- Панель управления под сценой ---------- */
