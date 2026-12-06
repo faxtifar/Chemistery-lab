@@ -9,56 +9,56 @@
     // ---------- Данные инвентаря: цвета, факты и короткие подсказки ----------
     const inventory = {
       water: {
-        name: 'Вода', icon: '💧', formula: 'H₂O · растворитель', color: '#58c8f2', accent: '#8de5ff', amount: 24,
+        name: 'Вода', icon: '💧', formula: 'H₂O · растворитель', color: '#58c8f2', accent: '#8de5ff', amount: 24, volume: 24,
         intro: 'Главный «универсальный помощник» лаборатории: вода умеет растворять множество веществ и переносить тепло.',
         where: 'В реках, океанах, облаках, льду и в каждой живой клетке.',
         interesting: 'Молекула воды состоит всего из двух атомов водорода и одного атома кислорода.',
         uses: 'Для питья, выращивания растений, охлаждения приборов и приготовления растворов.'
       },
       salt: {
-        name: 'Соль', icon: '🧂', formula: 'NaCl · кристаллы', color: '#e9f7ff', accent: '#c8eeff', amount: 14,
+        name: 'Соль', icon: '🧂', formula: 'NaCl · кристаллы', color: '#e9f7ff', accent: '#c8eeff', amount: 14, volume: 4,
         intro: 'Белые кристаллы поваренной соли — знакомый пример вещества, которое легко растворяется в воде.',
         where: 'В морской воде, соляных озёрах и подземных залежах минерала галита.',
         interesting: 'Кристаллы соли образуют строгую кубическую решётку из ионов натрия и хлора.',
         uses: 'В пище, для сохранения продуктов, в химической промышленности и зимой на дорогах.'
       },
       sugar: {
-        name: 'Сахар', icon: '🍬', formula: 'C₁₂H₂₂O₁₁ · кристаллы', color: '#f5d7ef', accent: '#ffb8e7', amount: 14,
+        name: 'Сахар', icon: '🍬', formula: 'C₁₂H₂₂O₁₁ · кристаллы', color: '#f5d7ef', accent: '#ffb8e7', amount: 14, volume: 4,
         intro: 'Сахар — органическое вещество, которое легко растворяется и придаёт раствору сладкий вкус.',
         where: 'В сахарной свёкле, сахарном тростнике, фруктах и мёде.',
         interesting: 'Растения собирают энергию Солнца и запасают её в сахаре, который образуется при фотосинтезе.',
         uses: 'Как источник энергии для организма, в выпечке, напитках и производстве биотоплива.'
       },
       soda: {
-        name: 'Сода', icon: '🫧', formula: 'NaHCO₃ · порошок', color: '#dbe9ef', accent: '#9ed8eb', amount: 12,
+        name: 'Сода', icon: '🫧', formula: 'NaHCO₃ · порошок', color: '#dbe9ef', accent: '#9ed8eb', amount: 12, volume: 4,
         intro: 'Пищевая сода — мягкое щелочное вещество. Встречаясь с кислотой, она выпускает углекислый газ.',
         where: 'В минералах природы, а на кухне — в привычной пачке пищевой соды.',
         interesting: 'Именно пузырьки CO₂ делают тесто пышным и создают нашу эффектную пену с уксусом.',
         uses: 'В выпечке, уборке, нейтрализации кислот и простых научных опытах.'
       },
       vinegar: {
-        name: 'Уксус', icon: '🧴', formula: 'CH₃COOH · кислота', color: '#e8bf72', accent: '#ffd989', amount: 18,
+        name: 'Уксус', icon: '🧴', formula: 'CH₃COOH · кислота', color: '#e8bf72', accent: '#ffd989', amount: 18, volume: 18,
         intro: 'Уксус — водный раствор уксусной кислоты с характерным запахом и кислым вкусом.',
         where: 'Получается при брожении фруктовых соков и других продуктов с сахаром.',
         interesting: 'Кислота уксуса реагирует с содой, мгновенно образуя пену из углекислого газа.',
         uses: 'В кулинарии, мариновании, уборке и изучении кислотно-щелочных реакций.'
       },
       alcohol: {
-        name: 'Спирт', icon: '🧪', formula: 'C₂H₅OH · горючая жидкость', color: '#80c9ef', accent: '#a7e5ff', amount: 16,
+        name: 'Спирт', icon: '🧪', formula: 'C₂H₅OH · горючая жидкость', color: '#80c9ef', accent: '#a7e5ff', amount: 16, volume: 16,
         intro: 'Этиловый спирт — летучая горючая жидкость. В лаборатории он становится топливом для спиртовки.',
         where: 'В небольших количествах образуется при брожении фруктов и зерна.',
         interesting: 'Спирт горит почти невидимым синим пламенем, а с оранжевым свечением оно заметнее.',
         uses: 'Для дезинфекции, экстракции веществ, термометров и безопасного лабораторного нагрева.'
       },
       copper: {
-        name: 'Медь', icon: '🟠', formula: 'Cu · металл', color: '#c77d5c', accent: '#f1aa79', amount: 9,
+        name: 'Медь', icon: '🟠', formula: 'Cu · металл', color: '#c77d5c', accent: '#f1aa79', amount: 9, volume: 2,
         intro: 'Медь — тёплый красновато-золотой металл, который хорошо проводит электричество и тепло.',
         where: 'В медных рудах, а также в старых монетах, проводах и водопроводных трубах.',
         interesting: 'Соли меди окрашивают пламя в зелёно-бирюзовый цвет — это очень красивый тест.',
         uses: 'В электрических кабелях, электронике, сплавах, посуде и архитектурных деталях.'
       },
       iron: {
-        name: 'Железо', icon: '🔩', formula: 'Fe · металл', color: '#7b8798', accent: '#c1ccd8', amount: 9,
+        name: 'Железо', icon: '🔩', formula: 'Fe · металл', color: '#7b8798', accent: '#c1ccd8', amount: 9, volume: 2,
         intro: 'Железо — прочный металл, который на влажном воздухе постепенно превращается в рыжую ржавчину.',
         where: 'В железных рудах, метеоритах, инструментах и каркасе зданий.',
         interesting: 'Ржавчина — это не просто грязь, а новый рыхлый материал, который образуется при реакции с водой и кислородом.',
@@ -80,6 +80,7 @@
     // ---------- Состояние эксперимента ----------
     const state = {
       contents: [],
+      volumes: {},
       discovered: new Set(),
       seenSubstances: new Set(),
       targetLevel: 8,
@@ -222,12 +223,11 @@
       drawWave(time);
       if (state.isHeating) {
         spawnFlame(state.contents.includes('alcohol') ? 2 : 1);
-        const hasWater = state.contents.includes('water');
-        const hasAlcohol = state.contents.includes('alcohol');
+        const hasWater = hasMaterial('water');
+        const hasAlcohol = hasMaterial('alcohol');
         const waterBoiling = hasWater && state.temperature >= 98;
         const alcoholBoiling = !hasWater && hasAlcohol && state.temperature >= 74;
         if ((waterBoiling || alcoholBoiling) && Math.random() < .22) spawnSteam(1);
-        if (waterBoiling && Math.random() < .012) state.targetLevel = Math.max(8, state.targetLevel - .12);
       }
       if (state.activeReaction?.effect === 'bubbles' && Math.random() < .45) spawnBubbles(2);
       const flask = getFlaskMetrics();
@@ -312,8 +312,8 @@
     }
 
     function getHeatingTarget() {
-      const hasWater = state.contents.includes('water');
-      const hasAlcohol = state.contents.includes('alcohol');
+      const hasWater = hasMaterial('water');
+      const hasAlcohol = hasMaterial('alcohol');
       if (hasWater && hasAlcohol) return 92; // простая модель смеси: кипит ниже чистой воды
       if (hasWater) return 100;
       if (hasAlcohol) return 78;
@@ -322,8 +322,8 @@
 
     function renderTemperatureReadout() {
       const temperature = Math.round(state.temperature);
-      const hasWater = state.contents.includes('water');
-      const hasAlcohol = state.contents.includes('alcohol');
+      const hasWater = hasMaterial('water');
+      const hasAlcohol = hasMaterial('alcohol');
       els.temperatureValue.textContent = `${temperature} °C`;
       els.temperatureFill.style.width = `${Math.max(2, Math.min(100, ((temperature - 20) / 80) * 100))}%`;
       if (hasWater && temperature >= 99) els.temperatureState.textContent = 'кипение воды · пар из горлышка';
@@ -334,7 +334,7 @@
     }
 
     function renderState() {
-      const volume = state.contents.reduce((sum, key) => sum + inventory[key].amount, 0);
+      const volume = Math.round(totalVolume() * 10) / 10;
       els.liquid.style.height = `${Math.max(4, Math.min(82, state.level))}%`;
       els.liquid.style.setProperty('--liquid-color', state.currentColor);
       els.flaskVolume.textContent = `${volume} мл · ${state.contents.length ? `${state.contents.length} образца` : 'пусто'}`;
@@ -404,9 +404,30 @@
     // ---------- Реакции ----------
     function getSignature(keys) { return [...new Set(keys)].sort().join('+'); }
 
+    function totalVolume() {
+      return Object.values(state.volumes).reduce((sum, value) => sum + Math.max(0, value), 0);
+    }
+
+    function volumeToLevel(volume) {
+      return Math.min(78, 8 + volume * 1.45);
+    }
+
+    function hasMaterial(key) {
+      return state.contents.includes(key) && (state.volumes[key] ?? 0) > 0.05;
+    }
+
+    function evaporateAtBoiling(delta) {
+      if (!state.isHeating) return;
+      const waterBoiling = hasMaterial('water') && state.temperature >= 98;
+      const alcoholBoiling = hasMaterial('alcohol') && !hasMaterial('water') && state.temperature >= 74;
+      if (waterBoiling) state.volumes.water = Math.max(0, state.volumes.water - delta * 0.0005);
+      if (alcoholBoiling) state.volumes.alcohol = Math.max(0, state.volumes.alcohol - delta * 0.0008);
+      if (waterBoiling || alcoholBoiling) state.targetLevel = volumeToLevel(totalVolume());
+    }
+
     function findReaction() {
       for (const reaction of Object.values(reactionTable)) {
-        const hasIngredients = reaction.ingredients.every((key) => state.contents.includes(key));
+        const hasIngredients = reaction.ingredients.every((key) => hasMaterial(key));
         const conditionOk = (!reaction.needsHeat || state.isHeating) && (!reaction.needsTime || state.reactionTimer >= 4500);
         if (hasIngredients && conditionOk) return reaction;
       }
@@ -458,8 +479,9 @@
       const item = inventory[key];
       state.seenSubstances.add(key);
       state.contents.push(key);
+      state.volumes[key] = (state.volumes[key] || 0) + item.volume;
       spawnPour();
-      state.targetLevel = Math.min(78, state.targetLevel + 12 + state.contents.length * 2);
+      state.targetLevel = volumeToLevel(totalVolume());
       state.targetColor = blendColors(state.contents);
       state.reactionTimer = 0;
       addJournal(`${item.icon} Добавлено вещество: <strong>${item.name}</strong> <span style="color:var(--muted)">(${source})</span>`);
@@ -526,6 +548,7 @@
       addJournal('↺ Колба опустошена. Можно начинать новый опыт.');
       setTimeout(() => {
         state.contents = [];
+        state.volumes = {};
         state.targetLevel = 8;
         state.targetColor = '#4ea6c9';
         state.activeReaction = null;
@@ -566,7 +589,8 @@
       state.level += (state.targetLevel - state.level) * Math.min(1, delta * .006);
       state.currentColor = mixHex(state.currentColor, state.targetColor, Math.min(1, delta * .0032));
       state.targetTemperature = state.isHeating ? getHeatingTarget() : 21;
-      state.temperature += (state.targetTemperature - state.temperature) * Math.min(1, delta * .0022);
+      state.temperature += (state.targetTemperature - state.temperature) * Math.min(1, delta * .0009);
+      evaporateAtBoiling(delta);
       renderTemperatureReadout();
       if (state.contents.length) state.reactionTimer += delta;
       if (state.activeReaction?.needsTime && state.reactionTimer > 4500) maybeReact();
