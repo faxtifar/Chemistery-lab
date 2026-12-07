@@ -44,6 +44,11 @@
             <div class="temperature-head"><span>Температура смеси</span><strong id="temperatureValue">21 °C</strong></div>
             <div class="temperature-track"><span id="temperatureFill"></span></div>
             <small id="temperatureState">комнатная температура</small>
+            <div class="temperature-chart-head"><span>История опыта</span><span id="temperatureChartHint">наведи на точку</span></div>
+            <div class="temperature-chart-wrap">
+              <canvas id="temperatureChart" aria-label="График изменения температуры смеси"></canvas>
+              <div class="temperature-chart-tooltip" id="temperatureChartTooltip" role="status" aria-live="polite"></div>
+            </div>
           </div>
           <canvas id="labCanvas" aria-hidden="true"></canvas>
           <div class="flask-zone" id="flaskZone" aria-label="Колба — зона для добавления веществ">

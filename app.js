@@ -113,7 +113,10 @@
       lastReactionSignature: '',
       pointerDrag: null,
       modalSubstance: null,
-      lastFrame: 0
+      lastFrame: 0,
+      temperatureElapsed: 0,
+      lastTemperatureSample: 0,
+      temperatureHistory: [{ at: 0, value: 21, event: 'Старт' }]
     };
 
     const $ = (selector) => document.querySelector(selector);
@@ -122,7 +125,7 @@
       canvas: $('#labCanvas'), burner: $('#burner'), heatButton: $('#heatButton'), clearButton: $('#clearButton'), statusText: $('#statusText'),
       experimentState: $('#experimentState'), flaskVolume: $('#flaskVolume'), temperatureValue: $('#temperatureValue'), temperatureFill: $('#temperatureFill'), temperatureState: $('#temperatureState'), journal: $('#journal'), journalCount: $('#journalCount'), reactionCount: $('#reactionCount'),
       seenLabel: $('#seenLabel'), factModal: $('#factModal'), factModalCard: $('#factModalCard'), factHero: $('#factHero'), factIcon: $('#factIcon'), factTitle: $('#factTitle'), factFormula: $('#factFormula'),
-      factIntro: $('#factIntro'), factWhere: $('#factWhere'), factInteresting: $('#factInteresting'), factUses: $('#factUses'), modalAddButton: $('#modalAddButton'), closeModal: $('#closeModal'), toastStack: $('#toastStack')
+      factIntro: $('#factIntro'), factWhere: $('#factWhere'), factInteresting: $('#factInteresting'), factUses: $('#factUses'), modalAddButton: $('#modalAddButton'), closeModal: $('#closeModal'), toastStack: $('#toastStack'), temperatureChart: $('#temperatureChart'), temperatureChartTooltip: $('#temperatureChartTooltip')
     };
 
     // ---------- Canvas и частицы: простая физика с гравитацией, drag и плавучестью ----------
@@ -130,6 +133,113 @@
     let particles = [];
     let canvasWidth = 0;
     let canvasHeight = 0;
+    const chartCtx = els.temperatureChart.getContext('2d');
+    let chartWidth = 0;
+    let chartHeight = 0;
+    let chartHoverIndex = -1;
+
+    function resizeTemperatureChart() {
+      const rect = els.temperatureChart.getBoundingClientRect();
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      chartWidth = rect.width;
+      chartHeight = rect.height;
+      els.temperatureChart.width = Math.max(1, Math.floor(chartWidth * ratio));
+      els.temperatureChart.height = Math.max(1, Math.floor(chartHeight * ratio));
+      chartCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      drawTemperatureChart();
+    }
+
+    function recordTemperatureSample(event = '') {
+      const last = state.temperatureHistory[state.temperatureHistory.length - 1];
+      if (!event && last && state.temperatureElapsed - last.at < .22) {
+        last.value = state.temperature;
+      } else {
+        state.temperatureHistory.push({ at: state.temperatureElapsed, value: state.temperature, event });
+        if (state.temperatureHistory.length > 240) state.temperatureHistory.shift();
+      }
+      drawTemperatureChart();
+    }
+
+    function resetTemperatureHistory() {
+      state.temperatureElapsed = 0;
+      state.lastTemperatureSample = 0;
+      state.temperatureHistory = [{ at: 0, value: state.temperature, event: 'Новый опыт' }];
+      chartHoverIndex = -1;
+      els.temperatureChartTooltip.style.display = 'none';
+      drawTemperatureChart();
+    }
+
+    function drawTemperatureChart() {
+      if (!chartWidth || !chartHeight) return;
+      const pad = { left: 29, right: 7, top: 8, bottom: 17 };
+      const width = Math.max(20, chartWidth - pad.left - pad.right);
+      const height = Math.max(20, chartHeight - pad.top - pad.bottom);
+      const points = state.temperatureHistory;
+      const minTemp = Math.floor(Math.min(20, ...points.map((point) => point.value)) / 5) * 5;
+      const maxTemp = Math.ceil(Math.max(minTemp + 10, ...points.map((point) => point.value)) / 5) * 5;
+      const maxTime = Math.max(10, points[points.length - 1]?.at || 0);
+      const x = (at) => pad.left + (at / maxTime) * width;
+      const y = (value) => pad.top + (1 - (value - minTemp) / Math.max(1, maxTemp - minTemp)) * height;
+      chartCtx.clearRect(0, 0, chartWidth, chartHeight);
+      chartCtx.font = '8px system-ui, sans-serif';
+      chartCtx.textBaseline = 'middle';
+      for (let i = 0; i <= 2; i++) {
+        const value = minTemp + ((maxTemp - minTemp) * i) / 2;
+        const lineY = y(value);
+        chartCtx.strokeStyle = 'rgba(154,197,224,.13)';
+        chartCtx.lineWidth = 1;
+        chartCtx.beginPath(); chartCtx.moveTo(pad.left, lineY); chartCtx.lineTo(chartWidth - pad.right, lineY); chartCtx.stroke();
+        chartCtx.fillStyle = 'rgba(201,220,229,.62)';
+        chartCtx.fillText(`${Math.round(value)}°`, 1, lineY);
+      }
+      chartCtx.textBaseline = 'alphabetic';
+      chartCtx.fillStyle = 'rgba(154,181,200,.68)';
+      chartCtx.fillText('0с', pad.left, chartHeight - 3);
+      chartCtx.fillText(`${Math.round(maxTime)}с`, Math.max(pad.left, chartWidth - 23), chartHeight - 3);
+      points.forEach((point, index) => {
+        if (!point.event || index === 0) return;
+        const pointX = x(point.at);
+        chartCtx.strokeStyle = 'rgba(255,189,105,.42)';
+        chartCtx.setLineDash([2, 2]);
+        chartCtx.beginPath(); chartCtx.moveTo(pointX, pad.top); chartCtx.lineTo(pointX, pad.top + height); chartCtx.stroke();
+        chartCtx.setLineDash([]);
+      });
+      if (points.length) {
+        const gradient = chartCtx.createLinearGradient(0, pad.top, 0, pad.top + height);
+        gradient.addColorStop(0, '#ffbd69'); gradient.addColorStop(1, '#62ddff');
+        chartCtx.strokeStyle = gradient; chartCtx.lineWidth = 2; chartCtx.lineJoin = 'round'; chartCtx.lineCap = 'round';
+        if (points.length > 1) {
+          chartCtx.beginPath();
+          points.forEach((point, index) => { const pointX = x(point.at), pointY = y(point.value); if (!index) chartCtx.moveTo(pointX, pointY); else chartCtx.lineTo(pointX, pointY); });
+          chartCtx.stroke();
+        }
+        points.forEach((point, index) => { const pointX = x(point.at), pointY = y(point.value); chartCtx.fillStyle = point.event ? '#ffbd69' : '#dff8ff'; chartCtx.beginPath(); chartCtx.arc(pointX, pointY, index === chartHoverIndex ? 4 : (point.event ? 3 : 1.5), 0, Math.PI * 2); chartCtx.fill(); });
+      }
+      if (chartHoverIndex >= 0 && points[chartHoverIndex]) {
+        const point = points[chartHoverIndex];
+        const pointX = x(point.at), pointY = y(point.value);
+        chartCtx.strokeStyle = 'rgba(255,255,255,.4)'; chartCtx.setLineDash([2, 2]); chartCtx.beginPath(); chartCtx.moveTo(pointX, pad.top); chartCtx.lineTo(pointX, pad.top + height); chartCtx.stroke(); chartCtx.setLineDash([]);
+        els.temperatureChartTooltip.textContent = `${point.value.toFixed(1)} °C · ${Math.round(point.at)} с${point.event ? ` · ${point.event}` : ''}`;
+        els.temperatureChartTooltip.style.display = 'block';
+        els.temperatureChartTooltip.style.left = `${Math.min(Math.max(0, pointX - 55), Math.max(0, chartWidth - 155))}px`;
+      }
+    }
+
+    function updateTemperatureChartHover(event) {
+      const rect = els.temperatureChart.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+      const points = state.temperatureHistory;
+      if (!points.length) return;
+      const time = ratio * Math.max(10, points[points.length - 1].at);
+      chartHoverIndex = points.reduce((best, point, index) => Math.abs(point.at - time) < Math.abs(points[best].at - time) ? index : best, 0);
+      drawTemperatureChart();
+    }
+
+    function hideTemperatureChartHover() {
+      chartHoverIndex = -1;
+      els.temperatureChartTooltip.style.display = 'none';
+      drawTemperatureChart();
+    }
 
     function resizeCanvas() {
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
@@ -598,7 +708,10 @@
       const signature = reaction.id;
       state.activeReaction = reaction;
       if (reaction.id === 'salt-water') state.saltDissolved = true;
-      if (reaction.heatBoost) state.temperature += reaction.heatBoost;
+      if (reaction.heatBoost) {
+        state.temperature += reaction.heatBoost;
+        recordTemperatureSample('H₂SO₄ + вода');
+      }
       state.targetColor = reaction.color;
       if (state.lastReactionSignature !== signature) {
         state.lastReactionSignature = signature;
@@ -714,12 +827,16 @@
         state.activeReaction = null;
         state.lastReactionSignature = '';
         state.reactionTimer = 0;
+        resetTemperatureHistory();
         state.isClearing = false;
         els.flaskBody.classList.remove('is-draining');
         renderState();
       }, 760);
     }
 
+    els.temperatureChart.addEventListener('pointermove', updateTemperatureChartHover);
+    els.temperatureChart.addEventListener('pointerleave', hideTemperatureChartHover);
+    els.temperatureChart.addEventListener('pointercancel', hideTemperatureChartHover);
     els.heatButton.addEventListener('click', toggleHeat);
     els.clearButton.addEventListener('click', clearFlask);
     els.closeModal.addEventListener('click', closeFacts);
@@ -759,6 +876,11 @@
         state.temperature += (21 - state.temperature) * Math.min(1, delta * .0009);
       }
       evaporateAtBoiling(delta);
+      state.temperatureElapsed += delta / 1000;
+      if (state.temperatureElapsed - state.lastTemperatureSample >= .25) {
+        state.lastTemperatureSample = state.temperatureElapsed;
+        recordTemperatureSample();
+      }
       renderTemperatureReadout();
       if (state.contents.length) state.reactionTimer += delta;
       if (state.activeReaction?.needsTime && state.reactionTimer > 4500) maybeReact();
@@ -769,8 +891,9 @@
     }
 
     // ---------- Старт ----------
-    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('resize', () => { resizeCanvas(); resizeTemperatureChart(); });
     resizeCanvas();
+    resizeTemperatureChart();
     renderInventory();
     renderState();
     addJournal('Система запущена. Выбери вещество на полке, чтобы узнать о нём больше.');
